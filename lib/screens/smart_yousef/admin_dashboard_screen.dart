@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: AdminDashboardScreen — لوحة تحكم الإدارة بهوية كحلي غامق وتركواز.
+/// Screen: AdminDashboardScreen — لوحة إدارة نظيفة وعملية لمراجعة البلاغات.
 library;
 
 import 'package:flutter/material.dart';
@@ -10,6 +10,7 @@ import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/repositories/mafqood_repository.dart';
+import 'widgets/smart_ui_kit.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
@@ -25,131 +26,117 @@ class AdminDashboardScreen extends StatelessWidget {
         backgroundColor: AppColors.navyDeep,
         foregroundColor: AppColors.textLightPrimary,
         elevation: 0,
-        centerTitle: true,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.admin_panel_settings_outlined,
-              color: AppColors.turquoise,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppStrings.tr(isArabic, 'مدير النظام', 'Admin Dashboard'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: AppColors.textLightPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.navyDeep, Color(0xFF131F38)],
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        title: Text(
+          AppStrings.tr(isArabic, 'لوحة الإدارة', 'Admin Dashboard'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            color: AppColors.textLightPrimary,
           ),
         ),
-        child: StreamBuilder<List<ReportItem>>(
-          stream: repo.watchReports(),
-          builder: (context, snapshot) {
-            final all = snapshot.data ?? [];
-            final activeCount = all
-                .where((r) => r.isApproved && r.status != ReportStatus.found)
-                .length;
-            final resolvedCount =
-                all.where((r) => r.status == ReportStatus.found).length;
-            final pending = all.where((r) => !r.isApproved).toList();
+      ),
+      body: StreamBuilder<List<ReportItem>>(
+        stream: repo.watchReports(),
+        builder: (context, snapshot) {
+          final all = snapshot.data ?? [];
+          final activeCount = all
+              .where((r) => r.isApproved && r.status != ReportStatus.found)
+              .length;
+          final resolvedCount =
+              all.where((r) => r.status == ReportStatus.found).length;
+          final pending = all.where((r) => !r.isApproved).toList();
 
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  AppStrings.tr(isArabic, 'ملخص البلاغات', 'Reports Overview'),
-                  style: const TextStyle(
-                    color: AppColors.textLightPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _AdminStatCard(
-                        label: AppStrings.tr(isArabic, 'النشطة', 'Active'),
-                        value: '$activeCount',
-                        icon: Icons.radar_rounded,
-                        color: AppColors.turquoise,
-                      ),
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatTile(
+                      label: AppStrings.tr(isArabic, 'النشطة', 'Active'),
+                      value: activeCount,
+                      color: AppColors.turquoise,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _AdminStatCard(
-                        label: AppStrings.tr(isArabic, 'المكتملة', 'Resolved'),
-                        value: '$resolvedCount',
-                        icon: Icons.verified_rounded,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: AppStrings.tr(isArabic, 'المكتملة', 'Resolved'),
+                      value: resolvedCount,
+                      color: AppColors.foundGreen,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatTile(
+                      label: AppStrings.tr(isArabic, 'المعلقة', 'Pending'),
+                      value: pending.length,
+                      color: AppColors.warningAmber,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    AppStrings.tr(
+                      isArabic,
+                      'بلاغات بانتظار المراجعة',
+                      'Pending Review',
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.textLightPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    '${pending.length}',
+                    style: const TextStyle(
+                      color: AppColors.textLightSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (pending.isEmpty)
+                MafqoodSurfaceCard(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 38,
                         color: AppColors.foundGreen,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _AdminStatCard(
-                        label: AppStrings.tr(isArabic, 'المعلقة', 'Pending'),
-                        value: '${pending.length}',
-                        icon: Icons.hourglass_top_rounded,
-                        color: AppColors.warningAmber,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  AppStrings.tr(
-                    isArabic,
-                    'البلاغات المعلقة التي تحتاج مراجعة',
-                    'Pending Reports for Review',
-                  ),
-                  style: const TextStyle(
-                    color: AppColors.textLightPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (pending.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.navySurface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.darkBorder),
-                    ),
-                    child: Text(
-                      AppStrings.tr(
-                        isArabic,
-                        'لا توجد بلاغات معلقة للمراجعة حالياً.',
-                        'No pending reports to review right now.',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textLightSecondary),
-                    ),
-                  )
-                else
-                  ...pending.map(
-                    (report) => Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.navyPrimary.withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.warningAmber.withValues(alpha: 0.45),
+                      const SizedBox(height: 8),
+                      Text(
+                        AppStrings.tr(
+                          isArabic,
+                          'لا توجد بلاغات معلقة حالياً.',
+                          'No pending reports right now.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textLightSecondary,
                         ),
                       ),
+                    ],
+                  ),
+                )
+              else
+                ...pending.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final report = entry.value;
+                  return SmoothListEntry(
+                    index: idx,
+                    child: MafqoodSurfaceCard(
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -157,13 +144,13 @@ class AdminDashboardScreen extends StatelessWidget {
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                                  horizontal: 8,
+                                  vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColors.warningAmber
-                                      .withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(12),
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   AppStrings.reportTypeLabel(
@@ -191,12 +178,12 @@ class AdminDashboardScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             report.title,
                             style: const TextStyle(
                               color: AppColors.textLightPrimary,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
                           ),
@@ -207,7 +194,7 @@ class AdminDashboardScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.textLightSecondary,
-                              fontSize: 12,
+                              fontSize: 12.5,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -215,7 +202,7 @@ class AdminDashboardScreen extends StatelessWidget {
                             children: [
                               const Icon(
                                 Icons.location_on_outlined,
-                                size: 14,
+                                size: 13,
                                 color: AppColors.turquoise,
                               ),
                               const SizedBox(width: 4),
@@ -224,17 +211,17 @@ class AdminDashboardScreen extends StatelessWidget {
                                   report.location,
                                   style: const TextStyle(
                                     color: AppColors.textLightSecondary,
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           Row(
                             children: [
                               Expanded(
-                                child: ElevatedButton.icon(
+                                child: ElevatedButton(
                                   onPressed: () async {
                                     await repo.approveReport(report.id);
                                     if (!context.mounted) return;
@@ -257,42 +244,41 @@ class AdminDashboardScreen extends StatelessWidget {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.turquoise,
                                     foregroundColor: AppColors.navyDeep,
-                                    minimumSize: const Size(0, 42),
+                                    elevation: 0,
+                                    minimumSize: const Size(0, 40),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.check_rounded, size: 18),
-                                  label: Text(
+                                  child: Text(
                                     AppStrings.tr(isArabic, 'موافقة', 'Approve'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: OutlinedButton.icon(
+                                child: OutlinedButton(
                                   onPressed: () => repo.deleteReport(report.id),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: AppColors.lostRed,
-                                    side: const BorderSide(
-                                      color: AppColors.lostRed,
+                                    side: BorderSide(
+                                      color: AppColors.lostRed
+                                          .withValues(alpha: 0.6),
                                     ),
-                                    minimumSize: const Size(0, 42),
+                                    minimumSize: const Size(0, 40),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 18,
-                                  ),
-                                  label: Text(
+                                  child: Text(
                                     AppStrings.tr(isArabic, 'حذف', 'Delete'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
@@ -302,46 +288,47 @@ class AdminDashboardScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ),
-              ],
-            );
-          },
-        ),
+                  );
+                }),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class _AdminStatCard extends StatelessWidget {
-  const _AdminStatCard({
+class _StatTile extends StatelessWidget {
+  const _StatTile({
     required this.label,
     required this.value,
-    required this.icon,
     required this.color,
   });
 
   final String label;
-  final String value;
-  final IconData icon;
+  final int value;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return MafqoodSurfaceCard(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.navyPrimary.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
-      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
+          Container(
+            width: 24,
+            height: 3,
+            decoration: BoxDecoration(
               color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '$value',
+            style: const TextStyle(
+              color: AppColors.textLightPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w800,
             ),
@@ -349,7 +336,6 @@ class _AdminStatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textLightSecondary,
               fontSize: 12,

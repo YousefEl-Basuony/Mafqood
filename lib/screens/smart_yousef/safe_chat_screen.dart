@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: SafeChatScreen — محادثة آمنة في الوقت الفعلي بهوية كحلي غامق وتركواز.
+/// Screen: SafeChatScreen — محادثة آمنة نظيفة وعملية في الوقت الفعلي.
 library;
 
 import 'package:flutter/material.dart';
@@ -41,10 +41,10 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _msgCtrl.text.trim();
+  Future<void> _send([String? quickText]) async {
+    final text = (quickText ?? _msgCtrl.text).trim();
     if (text.isEmpty) return;
-    _msgCtrl.clear();
+    if (quickText == null) _msgCtrl.clear();
 
     final auth = context.read<AuthRepository>();
     final repo = context.read<MafqoodRepository>();
@@ -75,22 +75,33 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
     final repo = context.watch<MafqoodRepository>();
     final currentUid = context.watch<AuthRepository>().currentUser?.uid ?? '';
 
+    final quickReplies = isArabic
+        ? const ['ممكن نتقابل فين؟', 'متاح النهاردة؟', 'تم التسليم']
+        : const ['Where can we meet?', 'Available today?', 'Handed over'];
+
     return Scaffold(
       backgroundColor: AppColors.navyDeep,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDeep,
+        backgroundColor: AppColors.navySurface,
         foregroundColor: AppColors.textLightPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
         titleSpacing: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: Color(0xFF283652)),
+        ),
         title: Row(
           children: [
             CircleAvatar(
-              radius: 19,
-              backgroundColor: AppColors.turquoise.withValues(alpha: 0.2),
-              child: const Icon(
-                Icons.person_rounded,
-                color: AppColors.turquoiseLight,
-                size: 20,
+              radius: 18,
+              backgroundColor: AppColors.navyPrimary,
+              child: Text(
+                widget.peerName.isNotEmpty ? widget.peerName[0] : 'م',
+                style: const TextStyle(
+                  color: AppColors.turquoiseLight,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -104,7 +115,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textLightPrimary,
                     ),
                   ),
@@ -120,14 +131,10 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        AppStrings.tr(
-                          isArabic,
-                          'الآن نشط • شات آمن',
-                          'Online • Safe Chat',
-                        ),
+                        AppStrings.tr(isArabic, 'متصل الآن', 'Online'),
                         style: const TextStyle(
                           fontSize: 11,
-                          color: AppColors.turquoiseLight,
+                          color: AppColors.textLightSecondary,
                         ),
                       ),
                     ],
@@ -138,231 +145,245 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
           ],
         ),
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.navyDeep, Color(0xFF131F38)],
-          ),
-        ),
-        child: Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.navyPrimary.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.turquoise.withValues(alpha: 0.35),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
+              color: Color(0xFF152036),
+              border: Border(bottom: BorderSide(color: Color(0xFF283652))),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 16,
+                  color: AppColors.turquoise,
                 ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 18,
-                    color: AppColors.turquoise,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${AppStrings.tr(isArabic, "بخصوص:", "Regarding:")} ${widget.itemTitle}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textLightPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.itemTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textLightPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Expanded(
-              child: StreamBuilder<List<ChatMessage>>(
-                stream: repo.watchMessages(widget.chatId),
-                builder: (context, snapshot) {
-                  final messages = snapshot.data ?? [];
-                  if (messages.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          AppStrings.tr(
-                            isArabic,
-                            'ابدأ المحادثة الآمنة لتنسيق التسليم دون مشاركة بياناتك الشخصية.',
-                            'Start a safe chat to coordinate handover without sharing private info.',
+          ),
+          Expanded(
+            child: StreamBuilder<List<ChatMessage>>(
+              stream: repo.watchMessages(widget.chatId),
+              builder: (context, snapshot) {
+                final messages = snapshot.data ?? [];
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        AppStrings.tr(
+                          isArabic,
+                          'ابدأ المحادثة لتنسيق التسليم بأمان.',
+                          'Start chatting to coordinate handover safely.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textLightSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  controller: _scrollCtrl,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final msg = messages[index];
+                    final isMe = msg.senderId == currentUid;
+
+                    return Align(
+                      alignment: isMe
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.75,
+                        ),
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isMe
+                              ? AppColors.turquoiseDark
+                              : AppColors.navySurface,
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isMe ? 16 : 4),
+                            bottomRight: Radius.circular(isMe ? 4 : 16),
                           ),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.textLightSecondary,
-                          ),
+                          border: isMe
+                              ? null
+                              : Border.all(color: const Color(0xFF283652)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              msg.text,
+                              style: const TextStyle(
+                                color: AppColors.textLightPrimary,
+                                fontSize: 13.5,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${msg.timestamp.hour.toString().padLeft(2, '0')}:${msg.timestamp.minute.toString().padLeft(2, '0')}',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.textLightPrimary
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                if (isMe) ...[
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.done_all_rounded,
+                                    size: 13,
+                                    color: AppColors.textLightPrimary
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     );
-                  }
-
-                  return ListView.builder(
-                    controller: _scrollCtrl,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                  },
+                );
+              },
+            ),
+          ),
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: quickReplies.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
+              itemBuilder: (context, idx) {
+                final text = quickReplies[idx];
+                return ActionChip(
+                  backgroundColor: AppColors.navySurface,
+                  side: const BorderSide(color: Color(0xFF283652)),
+                  label: Text(
+                    text,
+                    style: const TextStyle(
+                      color: AppColors.textLightSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = messages[index];
-                      final isMe = msg.senderId == currentUid;
-
-                      return Align(
-                        alignment: isMe
-                            ? AlignmentDirectional.centerEnd
-                            : AlignmentDirectional.centerStart,
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.76,
-                          ),
-                          margin: const EdgeInsets.symmetric(vertical: 5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isMe
-                                ? AppColors.turquoiseDark
-                                : AppColors.navySurface,
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(16),
-                              topRight: const Radius.circular(16),
-                              bottomLeft: Radius.circular(isMe ? 16 : 4),
-                              bottomRight: Radius.circular(isMe ? 4 : 16),
+                  ),
+                  onPressed: () => _send(text),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              decoration: const BoxDecoration(
+                color: AppColors.navySurface,
+                border: Border(top: BorderSide(color: Color(0xFF283652))),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: AppColors.navyCard,
+                          content: Text(
+                            AppStrings.tr(
+                              isArabic,
+                              'إرفاق الصور متاح قريباً',
+                              'Image attachment coming soon',
                             ),
-                            border: isMe
-                                ? null
-                                : Border.all(color: AppColors.darkBorder),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                msg.text,
-                                style: const TextStyle(
-                                  color: AppColors.textLightPrimary,
-                                  fontSize: 13.5,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${msg.timestamp.hour.toString().padLeft(2, '0')}:${msg.timestamp.minute.toString().padLeft(2, '0')}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.textLightPrimary
-                                      .withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ],
+                            style: const TextStyle(
+                              color: AppColors.textLightPrimary,
+                            ),
                           ),
                         ),
                       );
                     },
-                  );
-                },
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                decoration: const BoxDecoration(
-                  color: AppColors.navyPrimary,
-                  border: Border(top: BorderSide(color: AppColors.darkBorder)),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: AppColors.navyCard,
-                            content: Text(
-                              AppStrings.tr(
-                                isArabic,
-                                'إرفاق الصور متاح قريباً',
-                                'Image attachment coming soon',
-                              ),
-                              style: const TextStyle(
-                                color: AppColors.textLightPrimary,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.image_outlined,
-                        color: AppColors.turquoiseLight,
-                      ),
+                    icon: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: AppColors.textLightSecondary,
                     ),
-                    Expanded(
-                      child: TextField(
-                        controller: _msgCtrl,
-                        style: const TextStyle(color: AppColors.textLightPrimary),
-                        onSubmitted: (_) => _send(),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: AppColors.navyDeep,
-                          hintText: AppStrings.tr(
-                            isArabic,
-                            'اكتب رسالتك هنا...',
-                            'Type a message...',
-                          ),
-                          hintStyle: const TextStyle(
-                            color: AppColors.textLightSecondary,
-                            fontSize: 13,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(
-                              color: AppColors.darkBorder,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(
-                              color: AppColors.darkBorder,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(
-                              color: AppColors.turquoise,
-                            ),
-                          ),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _msgCtrl,
+                      style: const TextStyle(color: AppColors.textLightPrimary),
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: AppColors.navyDeep,
+                        hintText: AppStrings.tr(
+                          isArabic,
+                          'اكتب رسالة...',
+                          'Write a message...',
+                        ),
+                        hintStyle: const TextStyle(
+                          color: AppColors.textLightSecondary,
+                          fontSize: 13,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: _send,
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.turquoise,
-                        foregroundColor: AppColors.navyDeep,
-                        minimumSize: const Size(46, 46),
-                      ),
-                      icon: const Icon(Icons.send_rounded),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: () => _send(),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.turquoise,
+                      foregroundColor: AppColors.navyDeep,
+                      minimumSize: const Size(44, 44),
                     ),
-                  ],
-                ),
+                    icon: const Icon(Icons.send_rounded, size: 20),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
