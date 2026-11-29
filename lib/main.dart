@@ -64,7 +64,7 @@ class MafqoodApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      initialRoute: AppRoutes.splash,
+initialRoute: AppRoutes.safeChat,
       onGenerateRoute: AppRouter.onGenerateRoute,
     );
   }
