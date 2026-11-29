@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: NotificationsScreen — مركز إشعارات نظيف ومرتب زمنياً.
+/// Screen: NotificationsScreen — مركز إشعارات بألوان Mafqood الرسمية.
 library;
 
 import 'package:flutter/material.dart';
@@ -23,10 +23,10 @@ class NotificationsScreen extends StatelessWidget {
     final uid = context.watch<AuthRepository>().currentUser?.uid ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.navyDeep,
+      backgroundColor: AppColors.bgTop,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDeep,
-        foregroundColor: AppColors.textLightPrimary,
+        backgroundColor: AppColors.bgTop,
+        foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -35,87 +35,89 @@ class NotificationsScreen extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightPrimary,
+            color: AppColors.textLightHeading,
           ),
         ),
       ),
-      body: StreamBuilder<List<AppNotification>>(
-        stream: repo.watchNotifications(uid),
-        builder: (context, snapshot) {
-          final items = snapshot.data ?? [];
-          if (items.isEmpty) {
-            return Center(
-              child: MafqoodSurfaceCard(
-                margin: const EdgeInsets.all(24),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.notifications_none_rounded,
-                      size: 40,
-                      color: AppColors.textLightSecondary,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      AppStrings.tr(
-                        isArabic,
-                        'لا توجد إشعارات جديدة حالياً.',
-                        'No notifications yet.',
+      body: MafqoodScreenBackdrop(
+        child: StreamBuilder<List<AppNotification>>(
+          stream: repo.watchNotifications(uid),
+          builder: (context, snapshot) {
+            final items = snapshot.data ?? [];
+            if (items.isEmpty) {
+              return Center(
+                child: MafqoodSurfaceCard(
+                  margin: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.notifications_none_rounded,
+                        size: 40,
+                        color: AppColors.textLightMuted,
                       ),
-                      style: const TextStyle(
-                        color: AppColors.textLightSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final now = DateTime.now();
-          final today =
-              items.where((n) => _isSameDay(n.createdAt, now)).toList();
-          final earlier =
-              items.where((n) => !_isSameDay(n.createdAt, now)).toList();
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (today.isNotEmpty) ...[
-                _DateLabel(title: AppStrings.tr(isArabic, 'اليوم', 'Today')),
-                ...today.asMap().entries.map(
-                      (e) => SmoothListEntry(
-                        index: e.key,
-                        child: _NotificationRow(
-                          n: e.value,
-                          isArabic: isArabic,
+                      const SizedBox(height: 10),
+                      Text(
+                        AppStrings.tr(
+                          isArabic,
+                          'لا توجد إشعارات جديدة حالياً.',
+                          'No notifications yet.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.textLightMuted,
                         ),
                       ),
-                    ),
-              ],
-              if (earlier.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                _DateLabel(
-                  title: AppStrings.tr(
-                    isArabic,
-                    'أمس / سابقاً',
-                    'Yesterday / Earlier',
+                    ],
                   ),
                 ),
-                ...earlier.asMap().entries.map(
-                      (e) => SmoothListEntry(
-                        index: e.key + today.length,
-                        child: _NotificationRow(
-                          n: e.value,
-                          isArabic: isArabic,
+              );
+            }
+
+            final now = DateTime.now();
+            final today =
+                items.where((n) => _isSameDay(n.createdAt, now)).toList();
+            final earlier =
+                items.where((n) => !_isSameDay(n.createdAt, now)).toList();
+
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (today.isNotEmpty) ...[
+                  _DateLabel(title: AppStrings.tr(isArabic, 'اليوم', 'Today')),
+                  ...today.asMap().entries.map(
+                        (e) => SmoothListEntry(
+                          index: e.key,
+                          child: _NotificationRow(
+                            n: e.value,
+                            isArabic: isArabic,
+                          ),
                         ),
                       ),
+                ],
+                if (earlier.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _DateLabel(
+                    title: AppStrings.tr(
+                      isArabic,
+                      'أمس / سابقاً',
+                      'Yesterday / Earlier',
                     ),
+                  ),
+                  ...earlier.asMap().entries.map(
+                        (e) => SmoothListEntry(
+                          index: e.key + today.length,
+                          child: _NotificationRow(
+                            n: e.value,
+                            isArabic: isArabic,
+                          ),
+                        ),
+                      ),
+                ],
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -136,7 +138,7 @@ class _DateLabel extends StatelessWidget {
       child: Text(
         title,
         style: const TextStyle(
-          color: AppColors.textLightSecondary,
+          color: AppColors.textLightLabel,
           fontWeight: FontWeight.w700,
           fontSize: 13,
         ),
@@ -155,10 +157,16 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = context.read<MafqoodRepository>();
     final accent = switch (n.type) {
-      NotificationType.match => AppColors.turquoise,
-      NotificationType.message => AppColors.infoBlue,
-      NotificationType.reportApproved => AppColors.foundGreen,
-      NotificationType.system => AppColors.warningAmber,
+      NotificationType.match => AppColors.matchBadgeTint,
+      NotificationType.message => AppColors.tealTextIcon,
+      NotificationType.reportApproved => AppColors.foundEmeraldTint,
+      NotificationType.system => AppColors.lostAmberTint,
+    };
+    final textAccent = switch (n.type) {
+      NotificationType.match => AppColors.matchBadgeText,
+      NotificationType.message => AppColors.tealTextIcon,
+      NotificationType.reportApproved => AppColors.foundEmeraldText,
+      NotificationType.system => AppColors.lostAmberText,
     };
     final icon = switch (n.type) {
       NotificationType.match => Icons.compare_arrows_rounded,
@@ -169,9 +177,10 @@ class _NotificationRow extends StatelessWidget {
 
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 10),
-      borderColor: n.isRead
-          ? const Color(0xFF283652)
-          : accent.withValues(alpha: 0.45),
+      backgroundColor:
+          n.isRead ? AppColors.cardSurface : AppColors.unreadCardSurface,
+      borderColor:
+          n.isRead ? AppColors.darkBorder : accent.withValues(alpha: 0.45),
       onTap: () => repo.markNotificationRead(n.id),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +191,7 @@ class _NotificationRow extends StatelessWidget {
               color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: accent, size: 20),
+            child: Icon(icon, color: textAccent, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -192,7 +201,7 @@ class _NotificationRow extends StatelessWidget {
                 Text(
                   n.localizedTitle(isArabic),
                   style: TextStyle(
-                    color: AppColors.textLightPrimary,
+                    color: AppColors.textLightHeading,
                     fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w700,
                     fontSize: 14,
                   ),
@@ -201,7 +210,7 @@ class _NotificationRow extends StatelessWidget {
                 Text(
                   n.localizedBody(isArabic),
                   style: const TextStyle(
-                    color: AppColors.textLightSecondary,
+                    color: AppColors.textLightMuted,
                     fontSize: 12.5,
                   ),
                 ),
@@ -213,7 +222,10 @@ class _NotificationRow extends StatelessWidget {
               width: 8,
               height: 8,
               margin: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: AppColors.mintHighlight,
+                shape: BoxShape.circle,
+              ),
             ),
         ],
       ),

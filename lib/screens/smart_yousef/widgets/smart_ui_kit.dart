@@ -1,5 +1,5 @@
 /// المسؤول عن الملف: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Clean, production-grade UI components for `smart_yousef` screens.
+/// Clean, production-grade UI components using Mafqood's official color palette.
 library;
 
 import 'dart:math' as math;
@@ -8,7 +8,28 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// Standard elevated surface card for Mafqood's dark-navy UI.
+/// Primary screen background gradient (`#111827` -> `#182234`).
+class MafqoodScreenBackdrop extends StatelessWidget {
+  const MafqoodScreenBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.bgTop, AppColors.bgBottom],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Standard elevated surface card (`#1E293B` with `#334155` border).
 class MafqoodSurfaceCard extends StatelessWidget {
   const MafqoodSurfaceCard({
     super.key,
@@ -16,6 +37,7 @@ class MafqoodSurfaceCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(14),
     this.margin = EdgeInsets.zero,
     this.borderColor,
+    this.backgroundColor,
     this.onTap,
     this.borderRadius = 14,
   });
@@ -24,19 +46,21 @@ class MafqoodSurfaceCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
   final Color? borderColor;
+  final Color? backgroundColor;
   final VoidCallback? onTap;
   final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
-    final border = borderColor ?? const Color(0xFF283652);
-
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: AppColors.navySurface,
+        color: backgroundColor ?? AppColors.cardSurface,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: border, width: 1),
+        border: Border.all(
+          color: borderColor ?? AppColors.darkBorder,
+          width: 1,
+        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -54,7 +78,7 @@ class MafqoodSurfaceCard extends StatelessWidget {
   }
 }
 
-/// Clean circular match-score indicator without flashy gradients.
+/// Clean circular match-score indicator using Sky-Blue (`#38BDF8` / `#BAE6FD`).
 class MatchScoreBadge extends StatelessWidget {
   const MatchScoreBadge({
     super.key,
@@ -67,10 +91,6 @@ class MatchScoreBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = percentage >= 85
-        ? AppColors.turquoise
-        : (percentage >= 70 ? AppColors.infoBlue : AppColors.warningAmber);
-
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: percentage / 100.0),
       duration: const Duration(milliseconds: 550),
@@ -80,12 +100,15 @@ class MatchScoreBadge extends StatelessWidget {
           width: size,
           height: size,
           child: CustomPaint(
-            painter: _CleanRingPainter(progress: progress, color: color),
+            painter: _CleanRingPainter(
+              progress: progress,
+              color: AppColors.matchBadgeTint,
+            ),
             child: Center(
               child: Text(
                 '${(progress * 100).round()}%',
-                style: TextStyle(
-                  color: color,
+                style: const TextStyle(
+                  color: AppColors.matchBadgeText,
                   fontWeight: FontWeight.w800,
                   fontSize: 12.5,
                 ),
@@ -110,7 +133,7 @@ class _CleanRingPainter extends CustomPainter {
     final radius = (size.width / 2) - 3.5;
 
     final track = Paint()
-      ..color = const Color(0xFF2A3954)
+      ..color = AppColors.darkBorder
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
 

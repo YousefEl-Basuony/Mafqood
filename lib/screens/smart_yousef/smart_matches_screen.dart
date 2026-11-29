@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: SmartMatchesScreen — واجهة احترافية نظيفة لعرض التطابقات وتأكيدها أو المراسلة.
+/// Screen: SmartMatchesScreen — التطابقات الذكية بألوان Mafqood الرسمية.
 library;
 
 import 'package:flutter/material.dart';
@@ -32,10 +32,10 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
     final currentUid = context.watch<AuthRepository>().currentUser?.uid ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.navyDeep,
+      backgroundColor: AppColors.bgTop,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDeep,
-        foregroundColor: AppColors.textLightPrimary,
+        backgroundColor: AppColors.bgTop,
+        foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -44,7 +44,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightPrimary,
+            color: AppColors.textLightHeading,
           ),
         ),
         actions: [
@@ -54,217 +54,226 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                 Navigator.of(context).pushNamed(AppRoutes.notifications),
             icon: const Icon(
               Icons.notifications_outlined,
-              color: AppColors.textLightPrimary,
+              color: AppColors.tealTextIcon,
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Container(
-              height: 42,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: AppColors.navySurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF283652)),
-              ),
-              child: Stack(
-                children: [
-                  AnimatedAlign(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: _showConfirmedOnly
-                        ? AlignmentDirectional.centerEnd
-                        : AlignmentDirectional.centerStart,
-                    child: FractionallySizedBox(
-                      widthFactor: 0.5,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.turquoise,
-                          borderRadius: BorderRadius.circular(9),
+      body: MafqoodScreenBackdrop(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppColors.elevatedContainer,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.darkBorder),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      alignment: _showConfirmedOnly
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.5,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                AppColors.brandTeal,
+                                AppColors.brandCyanTeal,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () =>
-                              setState(() => _showConfirmedOnly = false),
-                          behavior: HitTestBehavior.opaque,
-                          child: Center(
-                            child: Text(
-                              AppStrings.tr(
-                                isArabic,
-                                'تطابقات مقترحة',
-                                'Suggested',
-                              ),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: !_showConfirmedOnly
-                                    ? AppColors.navyDeep
-                                    : AppColors.textLightSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () =>
-                              setState(() => _showConfirmedOnly = true),
-                          behavior: HitTestBehavior.opaque,
-                          child: Center(
-                            child: Text(
-                              AppStrings.tr(
-                                isArabic,
-                                'تم التأكيد',
-                                'Confirmed',
-                              ),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: _showConfirmedOnly
-                                    ? AppColors.navyDeep
-                                    : AppColors.textLightSecondary,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _showConfirmedOnly = false),
+                            behavior: HitTestBehavior.opaque,
+                            child: Center(
+                              child: Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  'تطابقات مقترحة',
+                                  'Suggested',
+                                ),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: !_showConfirmedOnly
+                                      ? AppColors.darkContrast
+                                      : AppColors.textLightMuted,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _showConfirmedOnly = true),
+                            behavior: HitTestBehavior.opaque,
+                            child: Center(
+                              child: Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  'تم التأكيد',
+                                  'Confirmed',
+                                ),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: _showConfirmedOnly
+                                      ? AppColors.darkContrast
+                                      : AppColors.textLightMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: StreamBuilder<List<ReportItem>>(
-              stream: repo.watchReports(),
-              builder: (context, reportSnap) {
-                final reportsById = {
-                  for (final r in (reportSnap.data ?? <ReportItem>[])) r.id: r,
-                };
+            Expanded(
+              child: StreamBuilder<List<ReportItem>>(
+                stream: repo.watchReports(),
+                builder: (context, reportSnap) {
+                  final reportsById = {
+                    for (final r in (reportSnap.data ?? <ReportItem>[])) r.id: r,
+                  };
 
-                return StreamBuilder<List<MatchResult>>(
-                  stream: repo.watchMatches(),
-                  builder: (context, matchSnap) {
-                    final allMatches = matchSnap.data ?? [];
-                    final filtered = _showConfirmedOnly
-                        ? allMatches
-                            .where((m) => m.status == MatchStatus.confirmed)
-                            .toList()
-                        : allMatches;
+                  return StreamBuilder<List<MatchResult>>(
+                    stream: repo.watchMatches(),
+                    builder: (context, matchSnap) {
+                      final allMatches = matchSnap.data ?? [];
+                      final filtered = _showConfirmedOnly
+                          ? allMatches
+                              .where((m) => m.status == MatchStatus.confirmed)
+                              .toList()
+                          : allMatches;
 
-                    if (filtered.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: MafqoodSurfaceCard(
+                      if (filtered.isEmpty) {
+                        return Center(
+                          child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.search_off_rounded,
-                                  size: 40,
-                                  color: AppColors.textLightSecondary,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  AppStrings.tr(
-                                    isArabic,
-                                    'لا توجد تطابقات في هذا القسم حالياً',
-                                    'No matches in this tab yet',
+                            child: MafqoodSurfaceCard(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.search_off_rounded,
+                                    size: 40,
+                                    color: AppColors.textLightMuted,
                                   ),
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: AppColors.textLightSecondary,
-                                    fontWeight: FontWeight.w600,
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    AppStrings.tr(
+                                      isArabic,
+                                      'لا توجد تطابقات في هذا القسم حالياً',
+                                      'No matches in this tab yet',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.textLightMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }
+                        );
+                      }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final match = filtered[index];
-                        final lostReport = reportsById[match.lostReportId];
-                        final foundReport = reportsById[match.foundReportId];
-                        final imageUrl =
-                            foundReport?.imageUrl ?? lostReport?.imageUrl;
-                        final location =
-                            foundReport?.location ?? lostReport?.location ?? '';
-                        final peerId = match.lostUserId == currentUid
-                            ? match.foundUserId
-                            : match.lostUserId;
-                        final peerName = match.lostUserId == currentUid
-                            ? (foundReport?.userName ??
-                                AppStrings.tr(isArabic, 'الواجد', 'Finder'))
-                            : (lostReport?.userName ??
-                                AppStrings.tr(isArabic, 'المالك', 'Owner'));
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final match = filtered[index];
+                          final lostReport = reportsById[match.lostReportId];
+                          final foundReport = reportsById[match.foundReportId];
+                          final imageUrl =
+                              foundReport?.imageUrl ?? lostReport?.imageUrl;
+                          final location =
+                              foundReport?.location ?? lostReport?.location ?? '';
+                          final peerId = match.lostUserId == currentUid
+                              ? match.foundUserId
+                              : match.lostUserId;
+                          final peerName = match.lostUserId == currentUid
+                              ? (foundReport?.userName ??
+                                  AppStrings.tr(isArabic, 'الواجد', 'Finder'))
+                              : (lostReport?.userName ??
+                                  AppStrings.tr(isArabic, 'المالك', 'Owner'));
 
-                        return SmoothListEntry(
-                          index: index,
-                          child: _MatchItemCard(
-                            match: match,
-                            imageUrl: imageUrl,
-                            location: location,
-                            isArabic: isArabic,
-                            onConfirm: match.status == MatchStatus.confirmed
-                                ? null
-                                : () async {
-                                    await repo.confirmMatch(match.id);
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: AppColors.navyCard,
-                                        content: Text(
-                                          AppStrings.tr(
-                                            isArabic,
-                                            'تم تأكيد التطابق بنجاح',
-                                            'Match confirmed',
-                                          ),
-                                          style: const TextStyle(
-                                            color: AppColors.textLightPrimary,
+                          return SmoothListEntry(
+                            index: index,
+                            child: _MatchItemCard(
+                              match: match,
+                              imageUrl: imageUrl,
+                              location: location,
+                              isArabic: isArabic,
+                              onConfirm: match.status == MatchStatus.confirmed
+                                  ? null
+                                  : () async {
+                                      await repo.confirmMatch(match.id);
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          backgroundColor:
+                                              AppColors.unreadCardSurface,
+                                          content: Text(
+                                            AppStrings.tr(
+                                              isArabic,
+                                              'تم تأكيد التطابق بنجاح',
+                                              'Match confirmed',
+                                            ),
+                                            style: const TextStyle(
+                                              color: AppColors.textLightHeading,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
+                                      );
+                                    },
+                              onMessage: () {
+                                Navigator.of(context).pushNamed(
+                                  AppRoutes.safeChat,
+                                  arguments: {
+                                    'chatId':
+                                        '${match.lostReportId}_${match.foundReportId}',
+                                    'peerName': peerName,
+                                    'peerUserId': peerId,
+                                    'itemTitle': match.lostItemTitle,
                                   },
-                            onMessage: () {
-                              Navigator.of(context).pushNamed(
-                                AppRoutes.safeChat,
-                                arguments: {
-                                  'chatId':
-                                      '${match.lostReportId}_${match.foundReportId}',
-                                  'peerName': peerName,
-                                  'peerUserId': peerId,
-                                  'itemTitle': match.lostItemTitle,
-                                },
-                              );
-                            },
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-              },
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -294,8 +303,8 @@ class _MatchItemCard extends StatelessWidget {
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 12),
       borderColor: isConfirmed
-          ? AppColors.foundGreen.withValues(alpha: 0.45)
-          : const Color(0xFF283652),
+          ? AppColors.foundEmeraldTint.withValues(alpha: 0.45)
+          : AppColors.darkBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -307,7 +316,11 @@ class _MatchItemCard extends StatelessWidget {
                 child: Container(
                   width: 68,
                   height: 68,
-                  color: AppColors.navyDeep,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF24344D), Color(0xFF245B5B)],
+                    ),
+                  ),
                   child: imageUrl != null && imageUrl!.isNotEmpty
                       ? Image.network(
                           imageUrl!,
@@ -315,13 +328,13 @@ class _MatchItemCard extends StatelessWidget {
                           errorBuilder: (context, error, stackTrace) =>
                               const Icon(
                             Icons.inventory_2_outlined,
-                            color: AppColors.textLightSecondary,
+                            color: AppColors.textLightLabel,
                             size: 28,
                           ),
                         )
                       : const Icon(
                           Icons.inventory_2_outlined,
-                          color: AppColors.textLightSecondary,
+                          color: AppColors.textLightLabel,
                           size: 28,
                         ),
                 ),
@@ -336,7 +349,7 @@ class _MatchItemCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textLightPrimary,
+                        color: AppColors.textLightHeading,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
@@ -347,7 +360,7 @@ class _MatchItemCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textLightSecondary,
+                        color: AppColors.textLightLabel,
                         fontSize: 12.5,
                       ),
                     ),
@@ -358,7 +371,7 @@ class _MatchItemCard extends StatelessWidget {
                           const Icon(
                             Icons.location_on_outlined,
                             size: 13,
-                            color: AppColors.turquoise,
+                            color: AppColors.tealTextIcon,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -367,7 +380,7 @@ class _MatchItemCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.textLightSecondary,
+                                color: AppColors.textLightMuted,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -395,13 +408,13 @@ class _MatchItemCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.navyDeep,
+                        color: AppColors.matchBadgeTint.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         attr,
                         style: const TextStyle(
-                          color: AppColors.textLightSecondary,
+                          color: AppColors.matchBadgeText,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -412,35 +425,49 @@ class _MatchItemCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFF283652)),
+          const Divider(height: 1, color: AppColors.darkBorder),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: ElevatedButton(
-                  onPressed: onConfirm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isConfirmed
-                        ? AppColors.foundGreen.withValues(alpha: 0.16)
-                        : AppColors.turquoise,
-                    foregroundColor: isConfirmed
-                        ? AppColors.foundGreen
-                        : AppColors.navyDeep,
-                    elevation: 0,
-                    minimumSize: const Size(0, 42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: isConfirmed
+                        ? null
+                        : const LinearGradient(
+                            colors: [
+                              AppColors.approvedStart,
+                              AppColors.approvedEnd,
+                            ],
+                          ),
+                    color: isConfirmed
+                        ? AppColors.foundEmeraldTint.withValues(alpha: 0.16)
+                        : null,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
-                    AppStrings.tr(
-                      isArabic,
-                      isConfirmed ? 'تم التأكيد' : 'تأكيد التطابق',
-                      isConfirmed ? 'Confirmed' : 'Confirm',
+                  child: ElevatedButton(
+                    onPressed: onConfirm,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: isConfirmed
+                          ? AppColors.foundEmeraldText
+                          : AppColors.darkContrast,
+                      minimumSize: const Size(0, 42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
+                    child: Text(
+                      AppStrings.tr(
+                        isArabic,
+                        isConfirmed ? 'تم التأكيد' : 'تأكيد التطابق',
+                        isConfirmed ? 'Confirmed' : 'Confirm',
+                      ),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
@@ -450,8 +477,8 @@ class _MatchItemCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onMessage,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textLightPrimary,
-                    side: const BorderSide(color: Color(0xFF36486B)),
+                    foregroundColor: AppColors.tealTextIcon,
+                    side: const BorderSide(color: AppColors.brandTeal),
                     minimumSize: const Size(0, 42),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),

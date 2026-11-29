@@ -1,4 +1,4 @@
-/// شاشة مشتركة: SettingsScreen — الإعدادات، التبديل بين الحسابات، ومعلومات الفريق.
+/// شاشة مشتركة: SettingsScreen — الإعدادات بألوان Mafqood الرسمية.
 library;
 
 import 'package:flutter/material.dart';
@@ -21,13 +21,13 @@ class SettingsScreen extends StatelessWidget {
     final isArabic = settings.isArabic;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final bgColor = isDark ? AppColors.navyDeep : AppColors.lightBackground;
-    final cardColor = isDark ? AppColors.navySurface : AppColors.lightSurface;
-    final borderColor = isDark ? const Color(0xFF283652) : AppColors.lightBorder;
+    final bgColor = isDark ? AppColors.bgTop : AppColors.lightBackground;
+    final cardColor = isDark ? AppColors.cardSurface : AppColors.lightSurface;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final titleColor =
-        isDark ? AppColors.textLightPrimary : AppColors.textDarkPrimary;
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
     final subtitleColor =
-        isDark ? AppColors.textLightSecondary : AppColors.textDarkSecondary;
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -61,10 +61,10 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile.adaptive(
                 value: settings.notificationsEnabled,
                 onChanged: settings.toggleNotifications,
-                activeThumbColor: AppColors.turquoise,
+                activeThumbColor: AppColors.brandTeal,
                 secondary: const Icon(
                   Icons.notifications_outlined,
-                  color: AppColors.turquoise,
+                  color: AppColors.tealTextIcon,
                 ),
                 title: Text(
                   AppStrings.tr(isArabic, 'تفعيل الإشعارات', 'Notifications'),
@@ -86,10 +86,10 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile.adaptive(
                 value: settings.isDarkMode,
                 onChanged: settings.toggleDarkMode,
-                activeThumbColor: AppColors.turquoise,
+                activeThumbColor: AppColors.brandTeal,
                 secondary: const Icon(
                   Icons.dark_mode_outlined,
-                  color: AppColors.turquoise,
+                  color: AppColors.tealTextIcon,
                 ),
                 title: Text(
                   AppStrings.tr(isArabic, 'الوضع الليلي', 'Dark Mode'),
@@ -111,7 +111,7 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(
                   Icons.language_rounded,
-                  color: AppColors.turquoise,
+                  color: AppColors.tealTextIcon,
                 ),
                 title: Text(
                   AppStrings.tr(isArabic, 'اللغة', 'Language'),
@@ -127,7 +127,7 @@ class SettingsScreen extends StatelessWidget {
                 trailing: OutlinedButton(
                   onPressed: settings.toggleLanguage,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.turquoise,
+                    foregroundColor: AppColors.tealTextIcon,
                     side: BorderSide(color: borderColor),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -164,12 +164,12 @@ class SettingsScreen extends StatelessWidget {
                   ListTile(
                     leading: CircleAvatar(
                       backgroundColor:
-                          AppColors.turquoise.withValues(alpha: 0.14),
+                          AppColors.brandTeal.withValues(alpha: 0.16),
                       child: Icon(
                         acc.isAdmin
                             ? Icons.admin_panel_settings_outlined
                             : Icons.person_outline_rounded,
-                        color: AppColors.turquoise,
+                        color: AppColors.tealTextIcon,
                         size: 20,
                       ),
                     ),
@@ -192,14 +192,14 @@ class SettingsScreen extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  AppColors.foundGreen.withValues(alpha: 0.14),
+                              color: AppColors.foundEmeraldTint
+                                  .withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               AppStrings.tr(isArabic, 'نشط', 'Active'),
                               style: const TextStyle(
-                                color: AppColors.foundGreen,
+                                color: AppColors.foundEmeraldText,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 11.5,
                               ),
@@ -225,7 +225,7 @@ class SettingsScreen extends StatelessWidget {
                             child: Text(
                               AppStrings.tr(isArabic, 'تبديل', 'Switch'),
                               style: const TextStyle(
-                                color: AppColors.turquoise,
+                                color: AppColors.tealTextIcon,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -284,7 +284,7 @@ class SettingsScreen extends StatelessWidget {
                   const Icon(
                     Icons.mail_outline_rounded,
                     size: 18,
-                    color: AppColors.turquoise,
+                    color: AppColors.tealTextIcon,
                   ),
                   const SizedBox(width: 8),
                   Text(

@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: AdminDashboardScreen — لوحة إدارة نظيفة وعملية لمراجعة البلاغات.
+/// Screen: AdminDashboardScreen — لوحة إدارة بألوان Mafqood الرسمية.
 library;
 
 import 'package:flutter/material.dart';
@@ -21,10 +21,10 @@ class AdminDashboardScreen extends StatelessWidget {
     final repo = context.watch<MafqoodRepository>();
 
     return Scaffold(
-      backgroundColor: AppColors.navyDeep,
+      backgroundColor: AppColors.bgTop,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDeep,
-        foregroundColor: AppColors.textLightPrimary,
+        backgroundColor: AppColors.bgTop,
+        foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -33,266 +33,290 @@ class AdminDashboardScreen extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightPrimary,
+            color: AppColors.textLightHeading,
           ),
         ),
       ),
-      body: StreamBuilder<List<ReportItem>>(
-        stream: repo.watchReports(),
-        builder: (context, snapshot) {
-          final all = snapshot.data ?? [];
-          final activeCount = all
-              .where((r) => r.isApproved && r.status != ReportStatus.found)
-              .length;
-          final resolvedCount =
-              all.where((r) => r.status == ReportStatus.found).length;
-          final pending = all.where((r) => !r.isApproved).toList();
+      body: MafqoodScreenBackdrop(
+        child: StreamBuilder<List<ReportItem>>(
+          stream: repo.watchReports(),
+          builder: (context, snapshot) {
+            final all = snapshot.data ?? [];
+            final activeCount = all
+                .where((r) => r.isApproved && r.status != ReportStatus.found)
+                .length;
+            final resolvedCount =
+                all.where((r) => r.status == ReportStatus.found).length;
+            final pending = all.where((r) => !r.isApproved).toList();
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatTile(
-                      label: AppStrings.tr(isArabic, 'النشطة', 'Active'),
-                      value: activeCount,
-                      color: AppColors.turquoise,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatTile(
-                      label: AppStrings.tr(isArabic, 'المكتملة', 'Resolved'),
-                      value: resolvedCount,
-                      color: AppColors.foundGreen,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatTile(
-                      label: AppStrings.tr(isArabic, 'المعلقة', 'Pending'),
-                      value: pending.length,
-                      color: AppColors.warningAmber,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    AppStrings.tr(
-                      isArabic,
-                      'بلاغات بانتظار المراجعة',
-                      'Pending Review',
-                    ),
-                    style: const TextStyle(
-                      color: AppColors.textLightPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    '${pending.length}',
-                    style: const TextStyle(
-                      color: AppColors.textLightSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (pending.isEmpty)
-                MafqoodSurfaceCard(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      const Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 38,
-                        color: AppColors.foundGreen,
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatTile(
+                        label: AppStrings.tr(isArabic, 'النشطة', 'Active'),
+                        value: activeCount,
+                        color: AppColors.tealTextIcon,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        AppStrings.tr(
-                          isArabic,
-                          'لا توجد بلاغات معلقة حالياً.',
-                          'No pending reports right now.',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textLightSecondary,
-                        ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatTile(
+                        label: AppStrings.tr(isArabic, 'المكتملة', 'Resolved'),
+                        value: resolvedCount,
+                        color: AppColors.foundEmeraldText,
                       ),
-                    ],
-                  ),
-                )
-              else
-                ...pending.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final report = entry.value;
-                  return SmoothListEntry(
-                    index: idx,
-                    child: MafqoodSurfaceCard(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.warningAmber
-                                      .withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  AppStrings.reportTypeLabel(
-                                    report.type,
-                                    isArabic,
-                                  ),
-                                  style: const TextStyle(
-                                    color: AppColors.warningAmber,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  report.userName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textLightSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatTile(
+                        label: AppStrings.tr(isArabic, 'المعلقة', 'Pending'),
+                        value: pending.length,
+                        color: AppColors.lostAmberText,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      AppStrings.tr(
+                        isArabic,
+                        'بلاغات بانتظار المراجعة',
+                        'Pending Review',
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.textLightHeading,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      '${pending.length}',
+                      style: const TextStyle(
+                        color: AppColors.textLightMuted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (pending.isEmpty)
+                  MafqoodSurfaceCard(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 38,
+                          color: AppColors.foundEmeraldText,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          AppStrings.tr(
+                            isArabic,
+                            'لا توجد بلاغات معلقة حالياً.',
+                            'No pending reports right now.',
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            report.title,
-                            style: const TextStyle(
-                              color: AppColors.textLightPrimary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.textLightMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  ...pending.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final report = entry.value;
+                    return SmoothListEntry(
+                      index: idx,
+                      child: MafqoodSurfaceCard(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.lostAmberTint
+                                        .withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    AppStrings.reportTypeLabel(
+                                      report.type,
+                                      isArabic,
+                                    ),
+                                    style: const TextStyle(
+                                      color: AppColors.lostAmberText,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    report.userName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.textLightMuted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            report.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textLightSecondary,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                size: 13,
-                                color: AppColors.turquoise,
+                            const SizedBox(height: 8),
+                            Text(
+                              report.title,
+                              style: const TextStyle(
+                                color: AppColors.textLightHeading,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
                               ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  report.location,
-                                  style: const TextStyle(
-                                    color: AppColors.textLightSecondary,
-                                    fontSize: 11.5,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              report.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textLightLabel,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 13,
+                                  color: AppColors.tealTextIcon,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    report.location,
+                                    style: const TextStyle(
+                                      color: AppColors.textLightMuted,
+                                      fontSize: 11.5,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () async {
-                                    await repo.approveReport(report.id);
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: AppColors.navyCard,
-                                        content: Text(
-                                          AppStrings.tr(
-                                            isArabic,
-                                            'تمت الموافقة على البلاغ',
-                                            'Report approved',
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          AppColors.approvedStart,
+                                          AppColors.approvedEnd,
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: ElevatedButton(
+                                      onPressed: () async {
+                                        await repo.approveReport(report.id);
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            backgroundColor:
+                                                AppColors.unreadCardSurface,
+                                            content: Text(
+                                              AppStrings.tr(
+                                                isArabic,
+                                                'تمت الموافقة على البلاغ',
+                                                'Report approved',
+                                              ),
+                                              style: const TextStyle(
+                                                color:
+                                                    AppColors.textLightHeading,
+                                              ),
+                                            ),
                                           ),
-                                          style: const TextStyle(
-                                            color: AppColors.textLightPrimary,
-                                          ),
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        foregroundColor: AppColors.darkContrast,
+                                        minimumSize: const Size(0, 40),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
                                         ),
                                       ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.turquoise,
-                                    foregroundColor: AppColors.navyDeep,
-                                    elevation: 0,
-                                    minimumSize: const Size(0, 40),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    AppStrings.tr(isArabic, 'موافقة', 'Approve'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
+                                      child: Text(
+                                        AppStrings.tr(
+                                          isArabic,
+                                          'موافقة',
+                                          'Approve',
+                                        ),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => repo.deleteReport(report.id),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.lostRed,
-                                    side: BorderSide(
-                                      color: AppColors.lostRed
-                                          .withValues(alpha: 0.6),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () =>
+                                        repo.deleteReport(report.id),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.deleteRoseText,
+                                      backgroundColor: AppColors.deleteRoseTint
+                                          .withValues(alpha: 0.10),
+                                      side: BorderSide(
+                                        color: AppColors.deleteRoseTint
+                                            .withValues(alpha: 0.45),
+                                      ),
+                                      minimumSize: const Size(0, 40),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
                                     ),
-                                    minimumSize: const Size(0, 40),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    AppStrings.tr(isArabic, 'حذف', 'Delete'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                    child: Text(
+                                      AppStrings.tr(isArabic, 'حذف', 'Delete'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                }),
-            ],
-          );
-        },
+                    );
+                  }),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -328,7 +352,7 @@ class _StatTile extends StatelessWidget {
           Text(
             '$value',
             style: const TextStyle(
-              color: AppColors.textLightPrimary,
+              color: AppColors.textLightHeading,
               fontSize: 22,
               fontWeight: FontWeight.w800,
             ),
@@ -337,7 +361,7 @@ class _StatTile extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              color: AppColors.textLightSecondary,
+              color: AppColors.textLightMuted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
