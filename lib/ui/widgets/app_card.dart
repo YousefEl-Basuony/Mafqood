@@ -23,7 +23,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final defaultBorder = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final bgColor = isDark ? AppColors.navySurface : AppColors.lightSurface;
+    final bgColor = isDark ? AppColors.cardSurface : AppColors.lightSurface;
 
     return Container(
       margin: margin,
@@ -31,15 +31,15 @@ class AppCard extends StatelessWidget {
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor ?? defaultBorder),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.navyDeep.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.18)
+                : AppColors.textDarkPrimary.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,

@@ -127,7 +127,7 @@ class AppTheme {
     return base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.navyDeep,
+        backgroundColor: AppColors.bgBottom,
         foregroundColor: AppColors.textLightPrimary,
         elevation: 0,
         centerTitle: true,
@@ -137,7 +137,7 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.navySurface,
+        color: AppColors.cardSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -146,7 +146,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.navySurface,
+        fillColor: AppColors.elevatedContainer,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -157,7 +157,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.turquoise, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.tealTextIcon, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -166,8 +166,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.turquoise,
-          foregroundColor: AppColors.navyDeep,
+          backgroundColor: AppColors.brandTeal,
+          foregroundColor: AppColors.darkContrast,
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -178,8 +178,8 @@ class AppTheme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: AppColors.navySurface,
-        selectedColor: AppColors.turquoise.withValues(alpha: 0.24),
+        backgroundColor: AppColors.chipSurface,
+        selectedColor: AppColors.brandTeal.withValues(alpha: 0.22),
         labelStyle: textTheme.labelLarge,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
