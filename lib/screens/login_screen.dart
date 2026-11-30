@@ -5,8 +5,8 @@ import '../navigation/app_routes.dart';
 import '../ui/widgets/mafqood_glass_background.dart';
 import '../ui/widgets/mafqood_logo.dart';
 
-/// Arabic RTL login screen with email/password inputs and navigation to
-/// [MyProfileScreen] or [RegisterScreen].
+/// Arabic RTL login screen with staggered entrance animations and navigation
+/// to [MyProfileScreen] or [RegisterScreen].
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,33 +15,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   late final AnimationController _animController;
-  late final Animation<double> _fadeAnim;
-  late final Animation<Offset> _slideAnim;
+  late final AnimationController _logoFloatCtrl;
   bool _obscurePassword = true;
+  bool _btnPressed = false;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: const Duration(milliseconds: 750),
     )..forward();
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.08),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
-    );
+    _logoFloatCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _animController.dispose();
+    _logoFloatCtrl.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -53,6 +51,23 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _navigateToRegister() {
     Navigator.of(context).pushNamed(AppRoutes.register);
+  }
+
+  Widget _staggered(double start, double end, Widget child) {
+    final curve = CurvedAnimation(
+      parent: _animController,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: curve,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.14),
+          end: Offset.zero,
+        ).animate(curve),
+        child: child,
+      ),
+    );
   }
 
   InputDecoration _darkInputDecoration({
@@ -69,14 +84,14 @@ class _LoginScreenState extends State<LoginScreen>
       prefixIcon: Icon(prefixIcon, color: AppColors.tealTextIcon),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.bgTop,
+      fillColor: AppColors.elevatedContainer,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.darkBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.brandTeal, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.tealTextIcon, width: 1.5),
       ),
     );
   }
@@ -88,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen>
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.bgTop,
+        backgroundColor: AppColors.bgBottom,
         body: MafqoodGlassBackground(
           child: SafeArea(
             child: Center(
@@ -99,115 +114,132 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
-                  child: FadeTransition(
-                    opacity: _fadeAnim,
-                    child: SlideTransition(
-                      position: _slideAnim,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Center(
-                            child: MafqoodLogo(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _staggered(
+                        0.0,
+                        0.45,
+                        Center(
+                          child: AnimatedBuilder(
+                            animation: _logoFloatCtrl,
+                            builder: (context, child) => Transform.translate(
+                              offset: Offset(0, -5 * _logoFloatCtrl.value),
+                              child: child,
+                            ),
+                            child: const MafqoodLogo(
                               size: 68,
                               backgroundColor: AppColors.cardSurface,
                               iconColor: AppColors.textLightHeading,
                               accentColor: AppColors.brandTeal,
-                              badgeBorderColor: AppColors.bgTop,
+                              badgeBorderColor: AppColors.bgBottom,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'مفقود Mafqood',
-                            textAlign: TextAlign.center,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: AppColors.tealTextIcon,
-                              fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _staggered(
+                        0.1,
+                        0.55,
+                        Column(
+                          children: [
+                            Text(
+                              'مفقود Mafqood',
+                              textAlign: TextAlign.center,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: AppColors.tealTextIcon,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            'تسجيل الدخول',
-                            textAlign: TextAlign.center,
-                            style: textTheme.headlineMedium?.copyWith(
-                              color: AppColors.textLightHeading,
-                              fontWeight: FontWeight.w800,
+                            const SizedBox(height: 18),
+                            Text(
+                              'تسجيل الدخول',
+                              textAlign: TextAlign.center,
+                              style: textTheme.headlineMedium?.copyWith(
+                                color: AppColors.textLightHeading,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'أهلاً بعودتك! سجّل دخولك لمتابعة بلاغاتك والتواصل بأمان.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textLightMuted,
+                            const SizedBox(height: 6),
+                            Text(
+                              'أهلاً بعودتك! سجّل دخولك لمتابعة بلاغاتك والتواصل بأمان.',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.textLightMuted,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          MafqoodGlassPanel(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                TextFormField(
-                                  controller: _emailController,
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  style: const TextStyle(
-                                    color: AppColors.textLightBody,
-                                  ),
-                                  decoration: _darkInputDecoration(
-                                    label: 'البريد الإلكتروني',
-                                    hint: 'name@example.com',
-                                    prefixIcon: Icons.email_outlined,
-                                  ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      _staggered(
+                        0.25,
+                        0.85,
+                        MafqoodGlassPanel(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                style: const TextStyle(
+                                  color: AppColors.textLightBody,
                                 ),
-                                const SizedBox(height: 16),
-                                TextFormField(
-                                  controller: _passwordController,
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _navigateToProfile(),
-                                  style: const TextStyle(
-                                    color: AppColors.textLightBody,
-                                  ),
-                                  decoration: _darkInputDecoration(
-                                    label: 'كلمة المرور',
-                                    hint: '••••••••',
-                                    prefixIcon: Icons.lock_outline_rounded,
-                                    suffixIcon: IconButton(
-                                      onPressed: () {
-                                        setState(
-                                          () => _obscurePassword =
-                                              !_obscurePassword,
-                                        );
-                                      },
-                                      tooltip: _obscurePassword
-                                          ? 'إظهار كلمة المرور'
-                                          : 'إخفاء كلمة المرور',
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        color: AppColors.textLightMuted,
-                                      ),
+                                decoration: _darkInputDecoration(
+                                  label: 'البريد الإلكتروني',
+                                  hint: 'name@example.com',
+                                  prefixIcon: Icons.email_outlined,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _navigateToProfile(),
+                                style: const TextStyle(
+                                  color: AppColors.textLightBody,
+                                ),
+                                decoration: _darkInputDecoration(
+                                  label: 'كلمة المرور',
+                                  hint: '••••••••',
+                                  prefixIcon: Icons.lock_outline_rounded,
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      );
+                                    },
+                                    tooltip: _obscurePassword
+                                        ? 'إظهار كلمة المرور'
+                                        : 'إخفاء كلمة المرور',
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: AppColors.textLightMuted,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 22),
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        AppColors.brandTeal,
-                                        AppColors.brandCyanTeal,
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                              ),
+                              const SizedBox(height: 22),
+                              AnimatedScale(
+                                scale: _btnPressed ? 0.97 : 1.0,
+                                duration: const Duration(milliseconds: 110),
+                                child: GestureDetector(
+                                  onTapDown: (_) =>
+                                      setState(() => _btnPressed = true),
+                                  onTapUp: (_) =>
+                                      setState(() => _btnPressed = false),
+                                  onTapCancel: () =>
+                                      setState(() => _btnPressed = false),
                                   child: ElevatedButton(
                                     onPressed: _navigateToProfile,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      shadowColor: Colors.transparent,
+                                      backgroundColor: AppColors.brandTeal,
                                       foregroundColor: AppColors.darkContrast,
                                       minimumSize:
                                           const Size(double.infinity, 50),
@@ -224,34 +256,38 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'ليس لديك حساب؟',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textLightMuted,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _navigateToRegister,
-                                child: Text(
-                                  'إنشاء حساب جديد',
-                                  style: textTheme.titleSmall?.copyWith(
-                                    color: AppColors.tealTextIcon,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 18),
+                      _staggered(
+                        0.45,
+                        1.0,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'ليس لديك حساب؟',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.textLightMuted,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _navigateToRegister,
+                              child: Text(
+                                'إنشاء حساب جديد',
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: AppColors.tealTextIcon,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

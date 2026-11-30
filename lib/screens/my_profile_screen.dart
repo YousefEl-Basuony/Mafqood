@@ -4,8 +4,8 @@ import '../core/theme/app_colors.dart';
 import '../navigation/app_routes.dart';
 import '../ui/widgets/mafqood_glass_background.dart';
 
-/// Arabic RTL profile screen showing user details, a 2-column grid of active
-/// reports, and a logout action returning to [AppRoutes.login].
+/// Arabic RTL profile screen showing animated user card, interactive 2-column
+/// grid of active reports, and a logout action returning to [AppRoutes.login].
 class MyProfileScreen extends StatelessWidget {
   const MyProfileScreen({super.key});
 
@@ -46,7 +46,7 @@ class MyProfileScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.bgTop,
+        backgroundColor: AppColors.bgBottom,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
@@ -87,12 +87,12 @@ class MyProfileScreen extends StatelessWidget {
                         children: [
                           TweenAnimationBuilder<double>(
                             tween: Tween(begin: 0.0, end: 1.0),
-                            duration: const Duration(milliseconds: 350),
+                            duration: const Duration(milliseconds: 420),
                             curve: Curves.easeOutCubic,
                             builder: (context, val, child) => Opacity(
                               opacity: val,
-                              child: Transform.translate(
-                                offset: Offset(0, 14 * (1 - val)),
+                              child: Transform.scale(
+                                scale: 0.94 + (0.06 * val),
                                 child: child,
                               ),
                             ),
@@ -103,14 +103,25 @@ class MyProfileScreen extends StatelessWidget {
                               ),
                               child: Column(
                                 children: [
-                                  CircleAvatar(
-                                    radius: 40,
-                                    backgroundColor: AppColors.brandTeal
-                                        .withValues(alpha: 0.16),
-                                    child: const Icon(
-                                      Icons.person_rounded,
-                                      size: 44,
-                                      color: AppColors.tealTextIcon,
+                                  Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppColors.tealTextIcon
+                                            .withValues(alpha: 0.6),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: CircleAvatar(
+                                      radius: 38,
+                                      backgroundColor: AppColors.brandTeal
+                                          .withValues(alpha: 0.16),
+                                      child: const Icon(
+                                        Icons.person_rounded,
+                                        size: 42,
+                                        color: AppColors.tealTextIcon,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 14),
@@ -180,15 +191,15 @@ class MyProfileScreen extends StatelessWidget {
                               childAspectRatio: 0.96,
                             ),
                             itemBuilder: (context, index) {
-                              final delay = (index * 60).clamp(0, 240);
+                              final delay = (index * 70).clamp(0, 280);
                               return TweenAnimationBuilder<double>(
                                 tween: Tween(begin: 0.0, end: 1.0),
-                                duration: Duration(milliseconds: 280 + delay),
+                                duration: Duration(milliseconds: 320 + delay),
                                 curve: Curves.easeOutCubic,
                                 builder: (context, val, child) => Opacity(
                                   opacity: val,
                                   child: Transform.translate(
-                                    offset: Offset(0, 14 * (1 - val)),
+                                    offset: Offset(0, 16 * (1 - val)),
                                     child: child,
                                   ),
                                 ),
@@ -234,70 +245,93 @@ class MyProfileScreen extends StatelessWidget {
   }
 }
 
-class _ActiveReportGridCard extends StatelessWidget {
+class _ActiveReportGridCard extends StatefulWidget {
   const _ActiveReportGridCard({required this.report});
 
   final _ProfileReportItem report;
 
   @override
+  State<_ActiveReportGridCard> createState() => _ActiveReportGridCardState();
+}
+
+class _ActiveReportGridCardState extends State<_ActiveReportGridCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final report = widget.report;
     final badgeTint =
         report.isFound ? AppColors.foundEmeraldTint : AppColors.lostAmberTint;
     final badgeTextColor =
         report.isFound ? AppColors.foundEmeraldText : AppColors.lostAmberText;
     final statusLabel = report.isFound ? 'تم العثور' : 'قيد البحث';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+    return AnimatedScale(
+      scale: _pressed ? 0.96 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      child: Material(
         color: AppColors.cardSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.darkBorder),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
+        child: InkWell(
+          onTap: () {},
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.brandTeal.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.darkBorder),
             ),
-            child: Icon(
-              report.icon,
-              size: 28,
-              color: AppColors.tealTextIcon,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandTeal.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    report.icon,
+                    size: 26,
+                    color: AppColors.tealTextIcon,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  report.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: AppColors.textLightHeading,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: badgeTint.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: badgeTextColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            report.title,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleSmall?.copyWith(
-              color: AppColors.textLightHeading,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: badgeTint.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              statusLabel,
-              style: textTheme.labelMedium?.copyWith(
-                color: badgeTextColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
