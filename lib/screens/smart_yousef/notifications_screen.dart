@@ -1,5 +1,5 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: NotificationsScreen — مركز إشعارات بألوان Mafqood الرسمية.
+/// Screen: NotificationsScreen — تصميم Production متكامل مع الطابع الزمني النسبي.
 library;
 
 import 'package:flutter/material.dart';
@@ -24,8 +24,9 @@ class NotificationsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgTop,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: AppColors.bgTop,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -54,10 +55,10 @@ class NotificationsScreen extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.notifications_none_rounded,
-                        size: 40,
-                        color: AppColors.textLightMuted,
+                        size: 44,
+                        color: AppColors.tealTextIcon,
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Text(
                         AppStrings.tr(
                           isArabic,
@@ -66,6 +67,7 @@ class NotificationsScreen extends StatelessWidget {
                         ),
                         style: const TextStyle(
                           color: AppColors.textLightMuted,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -81,10 +83,12 @@ class NotificationsScreen extends StatelessWidget {
                 items.where((n) => !_isSameDay(n.createdAt, now)).toList();
 
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 if (today.isNotEmpty) ...[
-                  _DateLabel(title: AppStrings.tr(isArabic, 'اليوم', 'Today')),
+                  _DateSectionHeader(
+                    title: AppStrings.tr(isArabic, 'اليوم', 'Today'),
+                  ),
                   ...today.asMap().entries.map(
                         (e) => SmoothListEntry(
                           index: e.key,
@@ -97,7 +101,7 @@ class NotificationsScreen extends StatelessWidget {
                 ],
                 if (earlier.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  _DateLabel(
+                  _DateSectionHeader(
                     title: AppStrings.tr(
                       isArabic,
                       'أمس / سابقاً',
@@ -126,22 +130,33 @@ class NotificationsScreen extends StatelessWidget {
       a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
-class _DateLabel extends StatelessWidget {
-  const _DateLabel({required this.title});
+class _DateSectionHeader extends StatelessWidget {
+  const _DateSectionHeader({required this.title});
 
   final String title;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textLightLabel,
-          fontWeight: FontWeight.w700,
-          fontSize: 13,
-        ),
+      padding: const EdgeInsets.only(bottom: 12, top: 4),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textLightLabel,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Divider(
+              height: 1,
+              color: AppColors.darkBorder,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -152,6 +167,28 @@ class _NotificationRow extends StatelessWidget {
 
   final AppNotification n;
   final bool isArabic;
+
+  String _relativeTime(DateTime time) {
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) {
+      return isArabic ? 'الآن' : 'Just now';
+    }
+    if (diff.inMinutes < 60) {
+      final m = diff.inMinutes;
+      return isArabic ? 'منذ $m دقيقة' : '${m}m ago';
+    }
+    if (diff.inHours < 24) {
+      final h = diff.inHours;
+      if (isArabic) {
+        return h == 1 ? 'منذ ساعة' : (h == 2 ? 'منذ ساعتين' : 'منذ $h ساعات');
+      }
+      return '${h}h ago';
+    }
+    if (diff.inDays == 1) {
+      return isArabic ? 'أمس' : 'Yesterday';
+    }
+    return isArabic ? 'منذ ${diff.inDays} أيام' : '${diff.inDays}d ago';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -169,65 +206,100 @@ class _NotificationRow extends StatelessWidget {
       NotificationType.system => AppColors.lostAmberText,
     };
     final icon = switch (n.type) {
-      NotificationType.match => Icons.compare_arrows_rounded,
+      NotificationType.match => Icons.sync_rounded,
       NotificationType.message => Icons.chat_bubble_outline_rounded,
       NotificationType.reportApproved => Icons.check_circle_outline_rounded,
-      NotificationType.system => Icons.info_outline_rounded,
+      NotificationType.system => Icons.error_outline_rounded,
     };
 
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       backgroundColor:
           n.isRead ? AppColors.cardSurface : AppColors.unreadCardSurface,
-      borderColor:
-          n.isRead ? AppColors.darkBorder : accent.withValues(alpha: 0.45),
+      borderColor: n.isRead
+          ? AppColors.darkBorder
+          : accent.withValues(alpha: 0.42),
       onTap: () => repo.markNotificationRead(n.id),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: textAccent, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  n.localizedTitle(isArabic),
-                  style: TextStyle(
-                    color: AppColors.textLightHeading,
-                    fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w700,
-                    fontSize: 14,
-                  ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accent.withValues(alpha: 0.30)),
                 ),
-                const SizedBox(height: 4),
+                child: Icon(icon, color: textAccent, size: 21),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    n.localizedTitle(isArabic),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textLightHeading,
+                      fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    n.localizedBody(isArabic),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textLightMuted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (!n.isRead)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 2),
+                    decoration: BoxDecoration(
+                      color: n.type == NotificationType.reportApproved
+                          ? AppColors.foundEmeraldTint
+                          : AppColors.mintHighlight,
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                else
+                  const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 Text(
-                  n.localizedBody(isArabic),
+                  _relativeTime(n.createdAt),
                   style: const TextStyle(
-                    color: AppColors.textLightMuted,
-                    fontSize: 12.5,
+                    color: AppColors.textLightSubtle,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
-          ),
-          if (!n.isRead)
-            Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(
-                color: AppColors.mintHighlight,
-                shape: BoxShape.circle,
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
