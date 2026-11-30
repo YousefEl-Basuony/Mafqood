@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../data/local/app_settings_manager.dart';
-import '../screens/auth_mahmoud/my_profile_screen.dart';
+import '../screens/my_profile_screen.dart';
 import '../screens/reports_abdelrahman/home_feed_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
 import '../screens/smart_yousef/smart_matches_screen.dart';
