@@ -1,24 +1,575 @@
-/// المسؤول عن الشاشة: عبدالرحمن محمد (Abdelrahman Mohamed)
-/// Screen: HomeFeedScreen
-///
-/// TODO (Abdelrahman):
-/// - صمم الشاشة الرئيسية (شريط بحث، تبويب Lost / Found، كروت أحدث البلاغات).
-/// - استخدم `MafqoodRepository.watchReports()` و `ReportCard` لعرض العناصر.
-/// - اربط أيقونة الجرس بـ `AppRoutes.notifications` وزر الإضافة بـ `AppRoutes.reportItem`.
-library;
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class HomeFeedScreen extends StatelessWidget {
+import '../../core/localization/app_strings.dart';
+import '../../core/models/report_item.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/local/app_settings_manager.dart';
+import '../../data/repositories/mafqood_repository.dart';
+import '../../navigation/app_routes.dart';
+import '../../ui/widgets/app_card.dart';
+import '../../ui/widgets/app_screen_container.dart';
+
+class HomeFeedScreen extends StatefulWidget {
   const HomeFeedScreen({super.key});
 
   @override
+  State<HomeFeedScreen> createState() => _HomeFeedScreenState();
+}
+
+class _HomeFeedScreenState extends State<HomeFeedScreen> {
+  ReportType _selectedType = ReportType.lost;
+  String _quickQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mafqood Home')),
-      body: const Center(
-        child: Text('HomeFeedScreen — TODO: Abdelrahman UI'),
+    final isArabic = context.watch<AppSettingsManager>().isArabic;
+    final repository = context.read<MafqoodRepository>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AppScreenContainer(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'home_add_report_fab',
+        backgroundColor: AppColors.brandTeal,
+        foregroundColor: AppColors.darkContrast,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        onPressed: () => Navigator.pushNamed(context, AppRoutes.reportItem),
+        child: const Icon(Icons.add_rounded, size: 30),
+      ),
+      child: Column(
+        children: [
+          _buildHeader(context, isArabic, isDark),
+          const SizedBox(height: 14),
+          _buildSearchBar(context, isArabic, isDark),
+          const SizedBox(height: 14),
+          _buildTypeToggle(isArabic, isDark),
+          const SizedBox(height: 14),
+          Expanded(
+            child: StreamBuilder<List<ReportItem>>(
+              stream: repository.watchReports(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.brandTeal),
+                  );
+                }
+
+                final allReports = snapshot.data ?? [];
+                final filteredReports = allReports.where((item) {
+                  if (!item.isApproved) return false;
+                  if (item.type != _selectedType) return false;
+                  if (_quickQuery.trim().isEmpty) return true;
+                  final q = _quickQuery.toLowerCase();
+                  return item.title.toLowerCase().contains(q) ||
+                      item.description.toLowerCase().contains(q) ||
+                      item.location.toLowerCase().contains(q);
+                }).toList();
+
+                if (filteredReports.isEmpty) {
+                  return _buildEmptyState(context, isArabic);
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 84),
+                  itemCount: filteredReports.length,
+                  itemBuilder: (context, index) {
+                    final report = filteredReports[index];
+                    return _FeedReportCard(
+                      report: report,
+                      isArabic: isArabic,
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.itemDetails,
+                        arguments: report,
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _buildHeader(BuildContext context, bool isArabic, bool isDark) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: AppColors.brandTeal,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.location_on_outlined,
+            color: AppColors.darkContrast,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'مفقود',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.mintHighlight,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    ' | Mafqood',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                'AI Lost & Found Finder',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: isDark
+                      ? AppColors.textLightMuted
+                      : AppColors.textDarkSecondary,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _HeaderActionButton(
+          icon: Icons.auto_awesome_outlined,
+          isDark: isDark,
+          onTap: () => Navigator.pushNamed(context, AppRoutes.smartMatches),
+        ),
+        const SizedBox(width: 8),
+        _HeaderActionButton(
+          icon: Icons.notifications_none_rounded,
+          isDark: isDark,
+          showDot: true,
+          onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchBar(BuildContext context, bool isArabic, bool isDark) {
+    final surfaceColor =
+    isDark ? AppColors.elevatedContainer : AppColors.lightSurface;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Container(
+      height: 48,
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 14),
+          const Icon(
+            Icons.search_rounded,
+            color: AppColors.tealTextIcon,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _quickQuery = value),
+              style: Theme.of(context).textTheme.bodyMedium,
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: AppStrings.tr(
+                  isArabic,
+                  'ابحث عن محفظة، هاتف، مفاتيح...',
+                  'Search wallet, phone, keys...',
+                ),
+                hintStyle: TextStyle(
+                  color: isDark
+                      ? AppColors.textLightSubtle
+                      : AppColors.textDarkSecondary,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+          if (_quickQuery.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.close_rounded, size: 18),
+              color: AppColors.textLightMuted,
+              onPressed: () {
+                _searchController.clear();
+                setState(() => _quickQuery = '');
+              },
+            ),
+          IconButton(
+            tooltip: AppStrings.tr(isArabic, 'بحث متقدم', 'Advanced Filter'),
+            icon: Icon(
+              Icons.tune_rounded,
+              size: 20,
+              color: isDark
+                  ? AppColors.textLightMuted
+                  : AppColors.textDarkSecondary,
+            ),
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.searchFilter),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeToggle(bool isArabic, bool isDark) {
+    final containerBg =
+    isDark ? AppColors.elevatedContainer : AppColors.lightSurfaceVariant;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: containerBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SegmentButton(
+              label: AppStrings.tr(isArabic, 'مفقود • Lost', 'Lost • مفقود'),
+              isSelected: _selectedType == ReportType.lost,
+              isDark: isDark,
+              onTap: () => setState(() => _selectedType = ReportType.lost),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _SegmentButton(
+              label: AppStrings.tr(
+                  isArabic, 'معثور عليه • Found', 'Found • معثور عليه'),
+              isSelected: _selectedType == ReportType.found,
+              isDark: isDark,
+              onTap: () => setState(() => _selectedType = ReportType.found),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, bool isArabic) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.inbox_outlined,
+            size: 52,
+            color: AppColors.tealTextIcon.withValues(alpha: 0.7),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            AppStrings.tr(
+              isArabic,
+              'لا توجد بلاغات مطابقة حالياً',
+              'No matching reports right now',
+            ),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  const _HeaderActionButton({
+    required this.icon,
+    required this.isDark,
+    required this.onTap,
+    this.showDot = false,
+  });
+
+  final IconData icon;
+  final bool isDark;
+  final VoidCallback onTap;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: isDark
+                  ? AppColors.textLightBody
+                  : AppColors.textDarkPrimary,
+            ),
+            if (showDot)
+              Positioned(
+                top: 9,
+                right: 10,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: AppColors.tealTextIcon,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  const _SegmentButton({
+    required this.label,
+    required this.isSelected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.brandTeal : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: isSelected
+                ? AppColors.darkContrast
+                : (isDark
+                ? AppColors.textLightLabel
+                : AppColors.textDarkSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedReportCard extends StatelessWidget {
+  const _FeedReportCard({
+    required this.report,
+    required this.isArabic,
+    required this.onTap,
+  });
+
+  final ReportItem report;
+  final bool isArabic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLost = report.type == ReportType.lost;
+    final badgeText = isLost ? AppColors.lostAmberText : AppColors.foundEmeraldText;
+    final badgeTint = isLost ? AppColors.lostAmberTint : AppColors.foundEmeraldTint;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AppCard(
+      onTap: onTap,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _categoryGradient(report.category),
+                ),
+              ),
+              child: report.imageUrl != null && report.imageUrl!.isNotEmpty
+                  ? Image.network(
+                report.imageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(
+                  _categoryIcon(report.category),
+                  size: 32,
+                  color: Colors.white,
+                ),
+              )
+                  : Icon(
+                _categoryIcon(report.category),
+                size: 32,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        report.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeTint.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: badgeTint.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Text(
+                        AppStrings.reportTypeLabel(report.type, isArabic),
+                        style: TextStyle(
+                          color: isDark ? badgeText : badgeTint,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  report.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: isDark
+                        ? AppColors.textLightMuted
+                        : AppColors.textDarkSecondary,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 14,
+                      color: AppColors.tealTextIcon,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        report.location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.tealTextIcon,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Color> _categoryGradient(ItemCategory category) {
+    switch (category) {
+      case ItemCategory.wallet:
+        return const [Color(0xFF7C4A2D), Color(0xFF2B585E)];
+      case ItemCategory.phone:
+        return const [Color(0xFF1F4E5F), Color(0xFF2A9D8F)];
+      case ItemCategory.keys:
+        return const [Color(0xFF2C4268), Color(0xFF2D6A74)];
+      case ItemCategory.bag:
+        return const [Color(0xFF334155), Color(0xFF265C63)];
+      case ItemCategory.cards:
+        return const [Color(0xFF3B4D6B), Color(0xFF2A9D8F)];
+      case ItemCategory.other:
+        return const [Color(0xFF263348), Color(0xFF2A9D8F)];
+    }
+  }
+
+  IconData _categoryIcon(ItemCategory category) {
+    switch (category) {
+      case ItemCategory.wallet:
+        return Icons.account_balance_wallet_outlined;
+      case ItemCategory.phone:
+        return Icons.smartphone_outlined;
+      case ItemCategory.keys:
+        return Icons.vpn_key_outlined;
+      case ItemCategory.bag:
+        return Icons.backpack_outlined;
+      case ItemCategory.cards:
+        return Icons.credit_card_outlined;
+      case ItemCategory.other:
+        return Icons.inventory_2_outlined;
+    }
   }
 }
