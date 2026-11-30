@@ -1,5 +1,5 @@
 /// المسؤول عن الملف: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Clean, production-grade UI components using Mafqood's official color palette.
+/// Crisp, high-contrast UI components & smooth animations for `smart_yousef` screens.
 library;
 
 import 'dart:math' as math;
@@ -7,8 +7,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../ui/widgets/mafqood_glass_background.dart';
 
-/// Primary screen background gradient (`#111827` -> `#182234`).
+/// Shared screen backdrop using [MafqoodGlassBackground].
 class MafqoodScreenBackdrop extends StatelessWidget {
   const MafqoodScreenBackdrop({super.key, required this.child});
 
@@ -16,21 +17,14 @@ class MafqoodScreenBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.bgTop, AppColors.bgBottom],
-        ),
-      ),
-      child: child,
+    return MafqoodGlassBackground(
+      child: SafeArea(child: child),
     );
   }
 }
 
-/// Standard elevated surface card (`#1E293B` with `#334155` border).
-class MafqoodSurfaceCard extends StatelessWidget {
+/// Crisp elevated surface card with subtle press scale and shadow.
+class MafqoodSurfaceCard extends StatefulWidget {
   const MafqoodSurfaceCard({
     super.key,
     required this.child,
@@ -39,7 +33,7 @@ class MafqoodSurfaceCard extends StatelessWidget {
     this.borderColor,
     this.backgroundColor,
     this.onTap,
-    this.borderRadius = 14,
+    this.borderRadius = 16,
   });
 
   final Widget child;
@@ -51,26 +45,54 @@ class MafqoodSurfaceCard extends StatelessWidget {
   final double borderRadius;
 
   @override
+  State<MafqoodSurfaceCard> createState() => _MafqoodSurfaceCardState();
+}
+
+class _MafqoodSurfaceCardState extends State<MafqoodSurfaceCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: margin,
-      decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(
-          color: borderColor ?? AppColors.darkBorder,
-          width: 1,
+    final baseBg = widget.backgroundColor ?? AppColors.cardSurface;
+    final border = widget.borderColor ?? AppColors.darkBorder;
+
+    return AnimatedScale(
+      scale: _pressed ? 0.98 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: Container(
+        margin: widget.margin,
+        decoration: BoxDecoration(
+          color: baseBg,
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          border: Border.all(color: border, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: Padding(
-            padding: padding,
-            child: child,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          child: InkWell(
+            onTap: widget.onTap,
+            onTapDown: widget.onTap != null
+                ? (_) => setState(() => _pressed = true)
+                : null,
+            onTapUp: widget.onTap != null
+                ? (_) => setState(() => _pressed = false)
+                : null,
+            onTapCancel: widget.onTap != null
+                ? () => setState(() => _pressed = false)
+                : null,
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            child: Padding(
+              padding: widget.padding,
+              child: widget.child,
+            ),
           ),
         ),
       ),
@@ -93,7 +115,7 @@ class MatchScoreBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: percentage / 100.0),
-      duration: const Duration(milliseconds: 550),
+      duration: const Duration(milliseconds: 650),
       curve: Curves.easeOutCubic,
       builder: (context, progress, _) {
         return SizedBox(
@@ -158,7 +180,7 @@ class _CleanRingPainter extends CustomPainter {
       oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
-/// Subtle list item entrance animation.
+/// Smooth staggered slide-up + fade-in entrance animation.
 class SmoothListEntry extends StatelessWidget {
   const SmoothListEntry({
     super.key,
@@ -171,16 +193,16 @@ class SmoothListEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final extraMs = (index * 45).clamp(0, 220);
+    final extraMs = (index * 55).clamp(0, 260);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 240 + extraMs),
-      curve: Curves.easeOut,
+      duration: Duration(milliseconds: 280 + extraMs),
+      curve: Curves.easeOutCubic,
       builder: (context, value, widgetChild) {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-            offset: Offset(0, 12 * (1 - value)),
+            offset: Offset(0, 14 * (1 - value)),
             child: widgetChild,
           ),
         );

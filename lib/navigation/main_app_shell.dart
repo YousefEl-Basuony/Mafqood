@@ -30,38 +30,63 @@ class _MainAppShellState extends State<MainAppShell> {
   @override
   Widget build(BuildContext context) {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
         children: _tabs,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        indicatorColor: AppColors.turquoise.withValues(alpha: 0.2),
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: AppStrings.tr(isArabic, 'الرئيسية', 'Home'),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: isDark ? AppColors.navBarBorder : AppColors.lightBorder,
+              width: 1,
+            ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.search_outlined),
-            selectedIcon: const Icon(Icons.search_rounded),
-            label: AppStrings.tr(isArabic, 'البحث', 'Search'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            selectedIcon: const Icon(Icons.auto_awesome_rounded),
-            label: AppStrings.tr(isArabic, 'التطابقات', 'Matches'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline_rounded),
-            selectedIcon: const Icon(Icons.person_rounded),
-            label: AppStrings.tr(isArabic, 'ملفي', 'Profile'),
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          backgroundColor:
+              isDark ? AppColors.navBarSurface : AppColors.lightSurface,
+          selectedIndex: _currentIndex,
+          indicatorColor: AppColors.tealTextIcon.withValues(alpha: 0.16),
+          onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(
+                Icons.home_rounded,
+                color: AppColors.tealTextIcon,
+              ),
+              label: AppStrings.tr(isArabic, 'الرئيسية', 'Home'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.search_outlined),
+              selectedIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.tealTextIcon,
+              ),
+              label: AppStrings.tr(isArabic, 'البحث', 'Search'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              selectedIcon: const Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.tealTextIcon,
+              ),
+              label: AppStrings.tr(isArabic, 'التطابقات', 'Matches'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline_rounded),
+              selectedIcon: const Icon(
+                Icons.person_rounded,
+                color: AppColors.tealTextIcon,
+              ),
+              label: AppStrings.tr(isArabic, 'ملفي', 'Profile'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/local/saved_account_manager.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../ui/widgets/mafqood_glass_background.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -31,8 +32,9 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: bgColor,
+      extendBodyBehindAppBar: isDark,
       appBar: AppBar(
-        backgroundColor: bgColor,
+        backgroundColor: isDark ? Colors.transparent : bgColor,
         foregroundColor: titleColor,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -46,8 +48,10 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: _buildBody(
+        isDark: isDark,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
         children: [
           _SectionTitle(
             title: AppStrings.tr(isArabic, 'التفضيلات', 'Preferences'),
@@ -305,7 +309,13 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
+  }
+
+  Widget _buildBody({required bool isDark, required Widget child}) {
+    if (!isDark) return child;
+    return MafqoodGlassBackground(child: SafeArea(child: child));
   }
 }
 

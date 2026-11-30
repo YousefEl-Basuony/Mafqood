@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Unified screen container with adaptive Dark/Light background, optional
-/// gradient header, and smooth fade-in animation.
+/// Unified screen container with calm, eye-friendly Dark/Light background
+/// and smooth fade-in animation.
 class AppScreenContainer extends StatelessWidget {
   const AppScreenContainer({
     super.key,
@@ -28,7 +28,7 @@ class AppScreenContainer extends StatelessWidget {
 
     Widget body = TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 240),
       curve: Curves.easeOut,
       builder: (context, value, childWidget) => Opacity(
         opacity: value,
@@ -45,6 +45,7 @@ class AppScreenContainer extends StatelessWidget {
     }
 
     return Scaffold(
+      backgroundColor: isDark ? AppColors.bgBottom : AppColors.lightBackground,
       appBar: appBar,
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
@@ -56,8 +57,8 @@ class AppScreenContainer extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [AppColors.navyDeep, const Color(0xFF131D33)]
-                : [AppColors.lightBackground, const Color(0xFFF1F5F9)],
+                ? const [AppColors.bgTop, AppColors.bgBottom]
+                : const [AppColors.lightBackground, AppColors.lightSurfaceVariant],
           ),
         ),
         child: body,

@@ -33,8 +33,9 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgTop,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: AppColors.bgTop,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         scrolledUnderElevation: 0,
