@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../navigation/app_routes.dart';
+import '../ui/widgets/mafqood_glass_background.dart';
 
 /// Three-page RTL onboarding walkthrough introducing Mafqood's core features.
 class OnboardingScreen extends StatefulWidget {
@@ -18,7 +19,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const List<_OnboardingPageData> _pages = [
     _OnboardingPageData(
       icon: Icons.add_location_alt_rounded,
-      accentColor: AppColors.turquoiseDark,
+      accentColor: AppColors.tealTextIcon,
       title: 'بلّغ عن مفقوداتك بسهولة',
       description:
           'أضف تفاصيل الغرض المفقود ومكان فقدانه وصورته في ثوانٍ ليصل بلاغك للمجتمع فوراً.',
@@ -32,7 +33,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _OnboardingPageData(
       icon: Icons.verified_user_rounded,
-      accentColor: AppColors.navyPrimary,
+      accentColor: AppColors.foundEmeraldText,
       title: 'تواصل بأمان وسرعة',
       description:
           'تواصل مع الطرف الآخر عبر محادثة آمنة وموثوقة دون مشاركة بياناتك الشخصية قبل التأكد.',
@@ -57,92 +58,108 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _pageController.nextPage(
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeInOut,
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutCubic,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final textTheme = theme.textTheme;
-    final subtitleColor =
-        isDark ? AppColors.textLightSecondary : AppColors.textDarkSecondary;
-    final inactiveDotColor =
-        isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textTheme = Theme.of(context).textTheme;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Column(
-              children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: _navigateToLogin,
-                    child: Text(
-                      'تخطي',
-                      style: textTheme.titleMedium?.copyWith(
-                        color: isDark
-                            ? AppColors.turquoiseLight
-                            : AppColors.turquoiseDark,
-                        fontWeight: FontWeight.w700,
+        backgroundColor: AppColors.bgTop,
+        body: MafqoodGlassBackground(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: _navigateToLogin,
+                      child: Text(
+                        'تخطي',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: AppColors.tealTextIcon,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: _pages.length,
-                    onPageChanged: (index) {
-                      setState(() => _currentPage = index);
-                    },
-                    itemBuilder: (context, index) {
-                      final page = _pages[index];
-                      return _OnboardingPageContent(
-                        page: page,
-                        isDark: isDark,
-                        subtitleColor: subtitleColor,
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: _pages.length,
+                      onPageChanged: (index) {
+                        setState(() => _currentPage = index);
+                      },
+                      itemBuilder: (context, index) {
+                        final page = _pages[index];
+                        return _OnboardingPageContent(
+                          page: page,
+                          isActive: index == _currentPage,
+                        );
+                      },
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_pages.length, (index) {
+                      final isActive = index == _currentPage;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: isActive ? 28 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.tealTextIcon
+                              : AppColors.darkBorder,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
                       );
-                    },
+                    }),
                   ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_pages.length, (index) {
-                    final isActive = index == _currentPage;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: isActive ? 26 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? (isDark
-                                ? AppColors.turquoiseLight
-                                : AppColors.turquoiseDark)
-                            : inactiveDotColor,
-                        borderRadius: BorderRadius.circular(999),
+                  const SizedBox(height: 28),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.brandTeal, AppColors.brandCyanTeal],
                       ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 28),
-                ElevatedButton(
-                  onPressed: _handleNextPressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.turquoiseDark,
-                    foregroundColor: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _handleNextPressed,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: AppColors.darkContrast,
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Text(
+                          _isLastPage ? 'ابدأ الآن' : 'التالي',
+                          key: ValueKey(_isLastPage),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  child: Text(_isLastPage ? 'ابدأ الآن' : 'التالي'),
-                ),
-                const SizedBox(height: 12),
-              ],
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
           ),
         ),
@@ -154,72 +171,77 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 class _OnboardingPageContent extends StatelessWidget {
   const _OnboardingPageContent({
     required this.page,
-    required this.isDark,
-    required this.subtitleColor,
+    required this.isActive,
   });
 
   final _OnboardingPageData page;
-  final bool isDark;
-  final Color subtitleColor;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final iconColor = isDark && page.accentColor == AppColors.navyPrimary
-        ? AppColors.turquoiseLight
-        : page.accentColor;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 172,
-          height: 172,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: iconColor.withValues(alpha: 0.12),
-            border: Border.all(
-              color: iconColor.withValues(alpha: 0.25),
-              width: 1.5,
-            ),
-          ),
-          child: Center(
-            child: Container(
-              width: 116,
-              height: 116,
+    return AnimatedScale(
+      scale: isActive ? 1.0 : 0.92,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      child: AnimatedOpacity(
+        opacity: isActive ? 1.0 : 0.45,
+        duration: const Duration(milliseconds: 300),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 172,
+              height: 172,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: iconColor.withValues(alpha: 0.18),
+                color: AppColors.cardSurface,
+                border: Border.all(
+                  color: page.accentColor.withValues(alpha: 0.45),
+                  width: 1.5,
+                ),
               ),
-              child: Icon(
-                page.icon,
-                size: 58,
-                color: iconColor,
+              child: Center(
+                child: Container(
+                  width: 116,
+                  height: 116,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: page.accentColor.withValues(alpha: 0.16),
+                  ),
+                  child: Icon(
+                    page.icon,
+                    size: 56,
+                    color: page.accentColor,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 36),
-        Text(
-          page.title,
-          textAlign: TextAlign.center,
-          style: textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            page.description,
-            textAlign: TextAlign.center,
-            style: textTheme.bodyLarge?.copyWith(
-              color: subtitleColor,
-              height: 1.6,
+            const SizedBox(height: 36),
+            Text(
+              page.title,
+              textAlign: TextAlign.center,
+              style: textTheme.headlineSmall?.copyWith(
+                color: AppColors.textLightHeading,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                page.description,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyLarge?.copyWith(
+                  color: AppColors.textLightMuted,
+                  height: 1.6,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

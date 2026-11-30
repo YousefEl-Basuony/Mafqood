@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../navigation/app_routes.dart';
-import '../ui/widgets/app_card.dart';
+import '../ui/widgets/mafqood_glass_background.dart';
 
 /// Arabic RTL profile screen showing user details, a 2-column grid of active
 /// reports, and a logout action returning to [AppRoutes.login].
@@ -41,137 +41,191 @@ class MyProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final textTheme = theme.textTheme;
-    final subtitleColor =
-        isDark ? AppColors.textLightSecondary : AppColors.textDarkSecondary;
+    final textTheme = Theme.of(context).textTheme;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'ملفي الشخصي',
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AppCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 22,
-                          ),
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 42,
-                                backgroundColor: AppColors.turquoiseDark
-                                    .withValues(alpha: 0.16),
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  size: 46,
-                                  color: AppColors.turquoiseDark,
-                                ),
+        backgroundColor: AppColors.bgTop,
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.textLightHeading,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          title: Text(
+            'ملفي الشخصي',
+            style: textTheme.titleLarge?.copyWith(
+              color: AppColors.textLightHeading,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'الإعدادات',
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.settings),
+              icon: const Icon(
+                Icons.settings_outlined,
+                color: AppColors.tealTextIcon,
+              ),
+            ),
+          ],
+        ),
+        body: MafqoodGlassBackground(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0.0, end: 1.0),
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, val, child) => Opacity(
+                              opacity: val,
+                              child: Transform.translate(
+                                offset: Offset(0, 14 * (1 - val)),
+                                child: child,
                               ),
-                              const SizedBox(height: 14),
+                            ),
+                            child: MafqoodGlassPanel(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 22,
+                              ),
+                              child: Column(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 40,
+                                    backgroundColor: AppColors.brandTeal
+                                        .withValues(alpha: 0.16),
+                                    child: const Icon(
+                                      Icons.person_rounded,
+                                      size: 44,
+                                      color: AppColors.tealTextIcon,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'بسمة مفهوم',
+                                    style: textTheme.titleLarge?.copyWith(
+                                      color: AppColors.textLightHeading,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Directionality(
+                                    textDirection: TextDirection.ltr,
+                                    child: Text(
+                                      '+20 123456789',
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        color: AppColors.textLightMuted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
                               Text(
-                                'بسمة مفهوم',
-                                style: textTheme.titleLarge?.copyWith(
+                                'بلاغاتي النشطة',
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: AppColors.textLightHeading,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Directionality(
-                                textDirection: TextDirection.ltr,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.brandTeal
+                                      .withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
                                 child: Text(
-                                  '+20 123456789',
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: subtitleColor,
-                                    fontWeight: FontWeight.w600,
+                                  '${_activeReports.length} بلاغات',
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: AppColors.tealTextIcon,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'بلاغاتي النشطة',
-                              style: textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                          const SizedBox(height: 14),
+                          GridView.builder(
+                            itemCount: _activeReports.length,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 0.96,
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.turquoiseDark
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '${_activeReports.length} بلاغات',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: isDark
-                                      ? AppColors.turquoiseLight
-                                      : AppColors.turquoiseDark,
-                                  fontWeight: FontWeight.w700,
+                            itemBuilder: (context, index) {
+                              final delay = (index * 60).clamp(0, 240);
+                              return TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0.0, end: 1.0),
+                                duration: Duration(milliseconds: 280 + delay),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, val, child) => Opacity(
+                                  opacity: val,
+                                  child: Transform.translate(
+                                    offset: Offset(0, 14 * (1 - val)),
+                                    child: child,
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        GridView.count(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.96,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          children: _activeReports
-                              .map(
-                                (report) => _ActiveReportGridCard(
-                                  report: report,
-                                  isDark: isDark,
+                                child: _ActiveReportGridCard(
+                                  report: _activeReports[index],
                                 ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () => _logout(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.navyPrimary,
-                    foregroundColor: Colors.white,
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _logout(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.deleteRoseText,
+                      backgroundColor:
+                          AppColors.deleteRoseTint.withValues(alpha: 0.10),
+                      side: BorderSide(
+                        color: AppColors.deleteRoseTint.withValues(alpha: 0.45),
+                      ),
+                      minimumSize: const Size(double.infinity, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text(
+                      'تسجيل الخروج',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Text('تسجيل الخروج'),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -181,26 +235,26 @@ class MyProfileScreen extends StatelessWidget {
 }
 
 class _ActiveReportGridCard extends StatelessWidget {
-  const _ActiveReportGridCard({
-    required this.report,
-    required this.isDark,
-  });
+  const _ActiveReportGridCard({required this.report});
 
   final _ProfileReportItem report;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final badgeTint =
-        report.isFound ? AppColors.foundGreen : AppColors.warningAmber;
-    final badgeTextColor = report.isFound
-        ? (isDark ? AppColors.foundEmeraldText : AppColors.foundGreen)
-        : (isDark ? AppColors.lostAmberText : AppColors.warningAmber);
+        report.isFound ? AppColors.foundEmeraldTint : AppColors.lostAmberTint;
+    final badgeTextColor =
+        report.isFound ? AppColors.foundEmeraldText : AppColors.lostAmberText;
     final statusLabel = report.isFound ? 'تم العثور' : 'قيد البحث';
 
-    return AppCard(
+    return Container(
       padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.darkBorder),
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -208,15 +262,13 @@ class _ActiveReportGridCard extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: AppColors.turquoiseDark.withValues(alpha: 0.14),
+              color: AppColors.brandTeal.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               report.icon,
               size: 28,
-              color: isDark
-                  ? AppColors.turquoiseLight
-                  : AppColors.turquoiseDark,
+              color: AppColors.tealTextIcon,
             ),
           ),
           const SizedBox(height: 12),
@@ -226,6 +278,7 @@ class _ActiveReportGridCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleSmall?.copyWith(
+              color: AppColors.textLightHeading,
               fontWeight: FontWeight.w700,
             ),
           ),
