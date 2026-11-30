@@ -141,3 +141,202 @@ flutter build apk --debug
 - يعمل كل عضو على **البرانش الخاص به** (`Joo` / `Tana7` / `AboElnady`) وداخل **مجلد الشاشات المخصص له فقط** لمنع التعارضات.
 - قبل الدمج في `main`، تأكد من تشغيل `flutter analyze` بدون أي أخطاء أو تحذيرات.
 - راجع لوحة المهام التفصيلية في [`AGILE_BOARD.md`](AGILE_BOARD.md).
+
+
+---
+
+## 📐 المخططات الهندسية للنظام | System Diagrams
+
+> 📄 نسخة التوثيق الجاهزة للطباعة: [`docs/Mafqood_Section1_Documentation.pdf`](docs/Mafqood_Section1_Documentation.pdf)
+
+### 1. مخطط جانت الزمني (Gantt Chart — 6 Weeks)
+```mermaid
+gantt
+    title Mafqood 6-Week Project Timeline
+    dateFormat  YYYY-MM-DD
+    section Planning & Core
+    A. Analysis & System Diagrams       :a1, 2026-11-01, 7d
+    B. Architecture, Models & Theme     :b1, after a1, 7d
+    section UI & Features
+    C. Auth & Profile UI (Mahmoud)      :c1, after b1, 14d
+    D. Reports & Search UI (Abdelrahman):d1, after b1, 14d
+    E. Smart Match, Chat, Admin (Yousef):e1, after b1, 14d
+    section Integration & Release
+    F. Branch Merge & Firebase Setup    :f1, after e1, 7d
+    G. Testing & Final APK Build        :g1, after f1, 7d
+```
+
+### 2. المسار الحرج (Critical Path Method — CPM)
+```mermaid
+flowchart LR
+    A["A: Analysis (1W)"] --> B["B: Core Arch (1W)"]
+    B --> C["C: Auth UI (2W)"]
+    B --> D["D: Reports UI (2W)"]
+    B --> E["E: Smart & Chat (2W)"]
+    C --> F["F: Integration (1W)"]
+    D --> F
+    E --> F
+    F --> G["G: Testing & APK (1W)"]
+
+    style A fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
+    style B fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
+    style E fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
+    style F fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
+    style G fill:#fef2f2,stroke:#dc2626,color:#7f1d1d
+```
+**المسار الحرج:** `A → B → (C / D / E) → F → G` — **المدة الكلية: 6 أسابيع**
+
+### 3. مخطط السياق (Context Diagram — DFD Level 0)
+```mermaid
+flowchart LR
+    User["User (Owner / Finder)"] -->|Report, Search, Chat| Sys(("0.0 Mafqood System"))
+    Sys -->|Matches & Alerts| User
+    Admin["Admin (Moderator)"] -->|Approve / Delete| Sys
+    Sys -->|Pending Reports| Admin
+    Sys -->|Save / Query Data| FB["Firebase (Auth & Firestore)"]
+    FB -->|Real-time Streams| Sys
+```
+
+### 4. مخطط تدفق البيانات (DFD Level 1)
+```mermaid
+flowchart TD
+    P1(["1.0 Auth & Profile"]) --> D1[("D1: Users")]
+    P2(["2.0 Manage Reports"]) --> D2[("D2: Reports")]
+    P2 -->|New Report| P3(["3.0 Smart Matching"])
+    D2 -->|Opposite Reports| P3
+    P3 --> D3[("D3: Matches")]
+    P3 -->|Match Alert| P4(["4.0 Chat & Notifications"])
+    P4 --> D4[("D4: Chats & Alerts")]
+```
+
+### 5. مخطط حالات الاستخدام (Use Case Diagram)
+```mermaid
+flowchart LR
+    User(["User"]) --> UC1(["Login / Setup Profile"])
+    User --> UC2(["Report Lost / Found Item"])
+    User --> UC3(["Search & Filter Items"])
+    User --> UC4(["Safe Chat & Confirm Match"])
+    UC2 -.->|Triggers| Engine(["Matching Engine"])
+    Admin(["Admin"]) --> UC5(["Approve / Delete Reports"])
+```
+
+### 6. مخطط الفئات (Class Diagram — Dart Models)
+```mermaid
+classDiagram
+    class AppUser {
+        +String uid
+        +String name
+        +String email
+        +String phone
+        +String role
+        +bool isAdmin()
+    }
+    class ReportItem {
+        +String id
+        +String userId
+        +ReportType type
+        +ItemCategory category
+        +String title
+        +String color
+        +String location
+        +ReportStatus status
+    }
+    class MatchResult {
+        +String id
+        +String lostReportId
+        +String foundReportId
+        +int matchPercentage
+        +MatchStatus status
+    }
+    class ChatMessage {
+        +String id
+        +String chatId
+        +String senderId
+        +String text
+        +DateTime timestamp
+    }
+    class AppNotification {
+        +String id
+        +String userId
+        +String title
+        +NotificationType type
+        +bool isRead
+    }
+    AppUser "1" --> "0..*" ReportItem : creates
+    ReportItem "1" --> "0..*" MatchResult : matches
+    MatchResult "1" --> "0..*" ChatMessage : opens
+    MatchResult "1" --> "0..*" AppNotification : triggers
+```
+
+### 7. مخطط قاعدة البيانات (ERD Diagram)
+```mermaid
+erDiagram
+    USER ||--o{ REPORT : creates
+    REPORT ||--o{ MATCH : participates
+    MATCH ||--o{ CHAT_MESSAGE : generates
+    USER ||--o{ NOTIFICATION : receives
+
+    USER {
+        string User_ID PK
+        string Name
+        string Email
+        string Phone
+        string Role
+    }
+    REPORT {
+        string Report_ID PK
+        string User_ID FK
+        string Type
+        string Category
+        string Location
+        string Color
+    }
+    MATCH {
+        string Match_ID PK
+        string Lost_ID FK
+        string Found_ID FK
+        int Match_Score
+    }
+    CHAT_MESSAGE {
+        string Message_ID PK
+        string Chat_ID
+        string Sender_ID FK
+        string Text
+    }
+    NOTIFICATION {
+        string Notif_ID PK
+        string User_ID FK
+        string Title
+        bool Is_Read
+    }
+```
+
+### 8. مخطط التسلسل (Sequence Diagram)
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Flutter UI
+    participant Repo as MafqoodRepository
+    participant DB as Firestore / MockDB
+
+    User->>UI: Submit Lost/Found Report
+    UI->>Repo: createReport(report)
+    Repo->>DB: Save Report
+    Repo->>DB: Query Opposite Reports
+    DB-->>Repo: Matching Candidates
+    Repo-->>UI: MatchResult + AppNotification
+    UI-->>User: Show Match & Alert
+```
+
+### 9. مخطط النشاط (Activity Diagram)
+```mermaid
+flowchart TD
+    Start(("Start")) --> Login["User Logs In"]
+    Login --> Select["Select Lost or Found"]
+    Select --> Fill["Fill Details & Upload Image"]
+    Fill --> Save["Save Report to Database"]
+    Save --> Check{"Match Score >= 60%?"}
+    Check -->|Yes| Notify["Send Notification & Open Safe Chat"]
+    Check -->|No| End(("End"))
+    Notify --> End
+```
