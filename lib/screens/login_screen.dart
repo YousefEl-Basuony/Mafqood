@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _navigateToProfile() {
-    Navigator.of(context).pushReplacementNamed(AppRoutes.myProfile);
+    Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
   }
 
   void _navigateToRegister() {

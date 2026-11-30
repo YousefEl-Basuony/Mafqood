@@ -74,7 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   void _submitForm() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.myProfile,
+      AppRoutes.mainShell,
       (route) => false,
     );
   }

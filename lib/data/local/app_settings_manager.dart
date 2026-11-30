@@ -7,7 +7,7 @@ class AppSettingsManager extends ChangeNotifier {
   static const _keyLangCode = 'mafqood_lang_code';
   static const _keyNotifEnabled = 'mafqood_notif_enabled';
 
-  bool _isDarkMode = false;
+  bool _isDarkMode = true;
   String _languageCode = 'ar';
   bool _notificationsEnabled = true;
 
@@ -20,7 +20,7 @@ class AppSettingsManager extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _isDarkMode = prefs.getBool(_keyThemeDark) ?? false;
+    _isDarkMode = prefs.getBool(_keyThemeDark) ?? true;
     _languageCode = prefs.getString(_keyLangCode) ?? 'ar';
     _notificationsEnabled = prefs.getBool(_keyNotifEnabled) ?? true;
     notifyListeners();

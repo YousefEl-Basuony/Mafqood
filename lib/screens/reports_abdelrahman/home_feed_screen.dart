@@ -441,7 +441,7 @@ class _FeedReportCard extends StatelessWidget {
                   ? Image.network(
                 report.imageUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Icon(
+                errorBuilder: (_, _, _) => Icon(
                   _categoryIcon(report.category),
                   size: 32,
                   color: Colors.white,

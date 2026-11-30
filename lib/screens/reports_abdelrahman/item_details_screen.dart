@@ -265,7 +265,7 @@ class ItemDetailsScreen extends StatelessWidget {
                   width: 140,
                   height: 140,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _buildIconBox(),
+                  errorBuilder: (_, _, _) => _buildIconBox(),
                 ),
               )
                   : _buildIconBox(),
