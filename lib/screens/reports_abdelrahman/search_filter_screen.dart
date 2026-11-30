@@ -169,13 +169,26 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                   itemCount: reports.length,
                   itemBuilder: (context, index) {
                     final report = reports[index];
-                    return _SearchResultCard(
-                      report: report,
-                      isArabic: isArabic,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.itemDetails,
-                        arguments: report,
+                    final delay = (index * 55).clamp(0, 260);
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: Duration(milliseconds: 260 + delay),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, val, child) => Opacity(
+                        opacity: val,
+                        child: Transform.translate(
+                          offset: Offset(0, 14 * (1 - val)),
+                          child: child,
+                        ),
+                      ),
+                      child: _SearchResultCard(
+                        report: report,
+                        isArabic: isArabic,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.itemDetails,
+                          arguments: report,
+                        ),
                       ),
                     );
                   },

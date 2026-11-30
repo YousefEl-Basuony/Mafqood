@@ -88,15 +88,19 @@ class SettingsScreen extends StatelessWidget {
               ),
               Divider(height: 1, color: borderColor),
               SwitchListTile.adaptive(
-                value: settings.isDarkMode,
-                onChanged: settings.toggleDarkMode,
+                value: !settings.isDarkMode,
+                onChanged: (val) => settings.toggleDarkMode(!val),
                 activeThumbColor: AppColors.brandTeal,
-                secondary: const Icon(
-                  Icons.dark_mode_outlined,
-                  color: AppColors.tealTextIcon,
+                secondary: Icon(
+                  settings.isDarkMode
+                      ? Icons.light_mode_outlined
+                      : Icons.wb_sunny_rounded,
+                  color: settings.isDarkMode
+                      ? AppColors.tealTextIcon
+                      : AppColors.lostAmberTint,
                 ),
                 title: Text(
-                  AppStrings.tr(isArabic, 'الوضع الليلي', 'Dark Mode'),
+                  AppStrings.tr(isArabic, 'الوضع الفاتح', 'Light Mode'),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: titleColor,
@@ -105,8 +109,12 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(
                   AppStrings.tr(
                     isArabic,
-                    settings.isDarkMode ? 'مفعّل' : 'الوضع الفاتح',
-                    settings.isDarkMode ? 'Enabled' : 'Light Mode',
+                    settings.isDarkMode
+                        ? 'مطفأ (الوضع الليلي مفعّل)'
+                        : 'مفعّل',
+                    settings.isDarkMode
+                        ? 'Off (Dark Mode active)'
+                        : 'Enabled',
                   ),
                   style: TextStyle(fontSize: 12, color: subtitleColor),
                 ),

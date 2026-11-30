@@ -84,13 +84,26 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   itemCount: filteredReports.length,
                   itemBuilder: (context, index) {
                     final report = filteredReports[index];
-                    return _FeedReportCard(
-                      report: report,
-                      isArabic: isArabic,
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.itemDetails,
-                        arguments: report,
+                    final delay = (index * 55).clamp(0, 260);
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: Duration(milliseconds: 260 + delay),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, val, child) => Opacity(
+                        opacity: val,
+                        child: Transform.translate(
+                          offset: Offset(0, 14 * (1 - val)),
+                          child: child,
+                        ),
+                      ),
+                      child: _FeedReportCard(
+                        report: report,
+                        isArabic: isArabic,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.itemDetails,
+                          arguments: report,
+                        ),
                       ),
                     );
                   },
@@ -129,7 +142,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   Text(
                     'مفقود',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.mintHighlight,
+                      color: isDark
+                          ? AppColors.mintHighlight
+                          : AppColors.brandCyanTeal,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -153,6 +168,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             ],
           ),
         ),
+        _ThemeModeSwitchButton(
+          isDark: isDark,
+          onTap: () =>
+              context.read<AppSettingsManager>().toggleDarkMode(!isDark),
+        ),
+        const SizedBox(width: 8),
         _HeaderActionButton(
           icon: Icons.auto_awesome_outlined,
           isDark: isDark,
@@ -571,5 +592,65 @@ class _FeedReportCard extends StatelessWidget {
       case ItemCategory.other:
         return Icons.inventory_2_outlined;
     }
+  }
+}
+
+
+class _ThemeModeSwitchButton extends StatelessWidget {
+  const _ThemeModeSwitchButton({
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = !isDark;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: isLight
+              ? AppColors.lostAmberTint.withValues(alpha: 0.16)
+              : AppColors.elevatedContainer,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isLight
+                ? AppColors.lostAmberTint.withValues(alpha: 0.65)
+                : AppColors.darkBorder,
+          ),
+          boxShadow: isLight
+              ? [
+                  BoxShadow(
+                    color: AppColors.lostAmberTint.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          transitionBuilder: (child, anim) => RotationTransition(
+            turns: Tween(begin: 0.75, end: 1.0).animate(anim),
+            child: ScaleTransition(scale: anim, child: child),
+          ),
+          child: Icon(
+            isLight ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+            key: ValueKey(isLight),
+            size: 20,
+            color: isLight ? AppColors.lostAmberTint : AppColors.tealTextIcon,
+          ),
+        ),
+      ),
+    );
   }
 }
