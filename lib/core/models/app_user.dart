@@ -5,6 +5,7 @@ class AppUser {
     required this.name,
     required this.email,
     required this.phone,
+    this.department = '',
     this.role = 'user',
     this.avatarUrl,
     required this.createdAt,
@@ -14,6 +15,7 @@ class AppUser {
   final String name;
   final String email;
   final String phone;
+  final String department;
   final String role; // 'user' or 'admin'
   final String? avatarUrl;
   final DateTime createdAt;
@@ -26,6 +28,7 @@ class AppUser {
       name: (map['name'] as String?) ?? '',
       email: (map['email'] as String?) ?? '',
       phone: (map['phone'] as String?) ?? '',
+      department: (map['department'] as String?) ?? '',
       role: (map['role'] as String?) ?? 'user',
       avatarUrl: map['avatarUrl'] as String?,
       createdAt: _parseDate(map['createdAt']),
@@ -38,6 +41,7 @@ class AppUser {
       'name': name,
       'email': email,
       'phone': phone,
+      'department': department,
       'role': role,
       'avatarUrl': avatarUrl,
       'createdAt': createdAt.toIso8601String(),
@@ -49,6 +53,7 @@ class AppUser {
     String? name,
     String? email,
     String? phone,
+    String? department,
     String? role,
     String? avatarUrl,
     DateTime? createdAt,
@@ -58,6 +63,7 @@ class AppUser {
       name: name ?? this.name,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      department: department ?? this.department,
       role: role ?? this.role,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       createdAt: createdAt ?? this.createdAt,

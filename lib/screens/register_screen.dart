@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../data/local/saved_account_manager.dart';
+import '../data/repositories/auth_repository.dart';
 import '../navigation/app_routes.dart';
+import '../ui/widgets/google_logo_icon.dart';
 import '../ui/widgets/mafqood_glass_background.dart';
 import '../ui/widgets/mafqood_logo.dart';
 
@@ -23,10 +27,27 @@ class _RegisterScreenState extends State<RegisterScreen>
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _departmentController = TextEditingController();
   late final AnimationController _animController;
   late final AnimationController _logoFloatCtrl;
   bool _obscurePassword = true;
   bool _btnPressed = false;
+  bool _loading = false;
+
+  static const List<({String group, List<String> items})> _departments = [
+    (
+      group: 'أكاديمية السلاب — كلية التجارة والحاسبات',
+      items: [
+        'علوم الحاسب (CS)',
+        'نظم المعلومات الإدارية (MIS)',
+        'المحاسبة وإدارة الأعمال',
+      ],
+    ),
+    (
+      group: 'عام',
+      items: ['أخرى / خارج الأكاديمية'],
+    ),
+  ];
 
   @override
   void initState() {
@@ -49,6 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _departmentController.dispose();
     super.dispose();
   }
 
@@ -71,12 +93,188 @@ class _RegisterScreenState extends State<RegisterScreen>
     return null;
   }
 
-  void _submitForm() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.mainShell,
-      (route) => false,
+  Future<void> _submitForm() async {
+    if (!(_formKey.currentState?.validate() ?? false) || _loading) return;
+    setState(() => _loading = true);
+    try {
+      final auth = context.read<AuthRepository>();
+      final saved = context.read<SavedAccountManager>();
+      final user = await auth.registerWithEmail(
+        name: _nameController.text,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+        department: _departmentController.text,
+      );
+      await saved.saveAccount(user);
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.mainShell,
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final auth = context.read<AuthRepository>();
+      final saved = context.read<SavedAccountManager>();
+      final user = await auth.signInWithGoogle();
+      await saved.saveAccount(user);
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.mainShell,
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _showDepartmentPopup() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Dialog(
+            backgroundColor: AppColors.cardSurface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.darkBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 440),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.school_outlined,
+                          color: AppColors.tealTextIcon,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'اختر الشعبة / التخصص',
+                            style: TextStyle(
+                              color: AppColors.textLightHeading,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textLightMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(color: AppColors.darkBorder),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: _departments.expand((section) {
+                          return [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10, bottom: 6),
+                              child: Text(
+                                section.group,
+                                style: const TextStyle(
+                                  color: AppColors.tealTextIcon,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            ...section.items.map((dept) {
+                              final isCurrent =
+                                  _departmentController.text == dept;
+                              return InkWell(
+                                onTap: () => Navigator.pop(ctx, dept),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 11,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isCurrent
+                                        ? AppColors.brandTeal
+                                            .withValues(alpha: 0.16)
+                                        : AppColors.elevatedContainer,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: isCurrent
+                                          ? AppColors.brandTeal
+                                          : AppColors.darkBorder,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          dept,
+                                          style: TextStyle(
+                                            color: isCurrent
+                                                ? AppColors.tealTextIcon
+                                                : AppColors.textLightBody,
+                                            fontWeight: isCurrent
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                      ),
+                                      if (isCurrent)
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 18,
+                                          color: AppColors.tealTextIcon,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                          ];
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
+
+    if (selected != null) {
+      setState(() => _departmentController.text = selected);
+    }
   }
 
   Widget _staggered(double start, double end, Widget child) {
@@ -274,6 +472,28 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 ),
                                 const SizedBox(height: 14),
                                 TextFormField(
+                                  controller: _departmentController,
+                                  readOnly: true,
+                                  onTap: _showDepartmentPopup,
+                                  style: const TextStyle(
+                                    color: AppColors.textLightBody,
+                                  ),
+                                  validator: (v) => _validateRequired(
+                                    v,
+                                    'يرجى اختيار الشعبة / التخصص',
+                                  ),
+                                  decoration: _darkInputDecoration(
+                                    label: 'الشعبة / التخصص',
+                                    hint: 'اضغط لاختيار الشعبة',
+                                    prefixIcon: Icons.school_outlined,
+                                    suffixIcon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: AppColors.tealTextIcon,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                TextFormField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
                                   textInputAction: TextInputAction.done,
@@ -320,7 +540,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                     onTapCancel: () =>
                                         setState(() => _btnPressed = false),
                                     child: ElevatedButton(
-                                      onPressed: _submitForm,
+                                      onPressed: _loading ? null : _submitForm,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.brandTeal,
                                         foregroundColor: AppColors.darkContrast,
@@ -331,14 +551,73 @@ class _RegisterScreenState extends State<RegisterScreen>
                                               BorderRadius.circular(12),
                                         ),
                                       ),
-                                      child: const Text(
-                                        'إنشاء حساب',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 15,
+                                      child: _loading
+                                          ? const SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: AppColors.darkContrast,
+                                              ),
+                                            )
+                                          : const Text(
+                                              'إنشاء حساب',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Divider(
+                                        color: AppColors.darkBorder,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      child: Text(
+                                        'أو',
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: AppColors.textLightMuted,
                                         ),
                                       ),
                                     ),
+                                    const Expanded(
+                                      child: Divider(
+                                        color: AppColors.darkBorder,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed:
+                                      _loading ? null : _signInWithGoogle,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.textLightHeading,
+                                    backgroundColor:
+                                        AppColors.elevatedContainer,
+                                    side: const BorderSide(
+                                      color: AppColors.darkBorder,
+                                    ),
+                                    minimumSize:
+                                        const Size(double.infinity, 48),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const GoogleLogoIcon(size: 20),
+                                  label: const Text(
+                                    'التسجيل بحساب Google',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w700),
                                   ),
                                 ),
                               ],

@@ -139,6 +139,22 @@ class MockDataProvider {
       isApproved: false,
       createdAt: _now.subtract(const Duration(hours: 2)),
     ),
+    ReportItem(
+      id: 'rep_7',
+      userId: 'user_yousef',
+      userName: 'يوسف محمد البسيوني',
+      type: ReportType.lost,
+      category: ItemCategory.cards,
+      title: 'كارنيه كلية التجارة والحاسبات - السلاب',
+      description:
+          'ضاع مني كارنيه شعبة علوم الحاسب في الكافتيريا أو عند البوابة الرئيسية على الطريق الدائري.',
+      color: 'أبيض وأزرق',
+      location: 'الكافتيريا - السلاب',
+      date: _now.subtract(const Duration(hours: 4)),
+      status: ReportStatus.searching,
+      isApproved: true,
+      createdAt: _now.subtract(const Duration(hours: 4)),
+    ),
   ];
 
   static final List<MatchResult> initialMatches = [

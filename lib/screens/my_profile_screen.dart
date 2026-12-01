@@ -193,6 +193,17 @@ class MyProfileScreen extends StatelessWidget {
                                     fontSize: 12,
                                   ),
                                 ),
+                                if (user?.department.isNotEmpty == true) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    user!.department,
+                                    style: const TextStyle(
+                                      color: AppColors.tealTextIcon,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

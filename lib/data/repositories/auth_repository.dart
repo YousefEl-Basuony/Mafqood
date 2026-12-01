@@ -18,6 +18,7 @@ abstract class AuthRepository {
     required String phone,
     required String email,
     required String password,
+    String department = '',
   });
   Future<AppUser> signInWithGoogle();
   Future<void> switchUser(AppUser user);
@@ -70,6 +71,7 @@ class FakeAuthRepository implements AuthRepository {
     required String phone,
     required String email,
     required String password,
+    String department = '',
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     final user = AppUser(
@@ -77,6 +79,7 @@ class FakeAuthRepository implements AuthRepository {
       name: name.trim(),
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
+      department: department.trim(),
       role: 'user',
       createdAt: DateTime.now(),
     );
@@ -120,6 +123,7 @@ class FirebaseAuthRepository implements AuthRepository {
   final fb_auth.FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final GoogleSignIn _googleSignIn;
+  bool _googleInitialized = false;
   AppUser? _cachedUser;
 
   @override
@@ -175,6 +179,7 @@ class FirebaseAuthRepository implements AuthRepository {
     required String phone,
     required String email,
     required String password,
+    String department = '',
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -186,6 +191,7 @@ class FirebaseAuthRepository implements AuthRepository {
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
+      department: department.trim(),
       role: 'user',
       createdAt: DateTime.now(),
     );
@@ -196,6 +202,13 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<AppUser> signInWithGoogle() async {
+    if (!_googleInitialized) {
+      await _googleSignIn.initialize(
+        serverClientId:
+            '409565324956-e4ha6be5akgnp8fi5sgfibcpnjos93ce.apps.googleusercontent.com',
+      );
+      _googleInitialized = true;
+    }
     final googleAccount = await _googleSignIn.authenticate();
     final authTokens = googleAccount.authentication;
     final cred = fb_auth.GoogleAuthProvider.credential(

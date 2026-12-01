@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "409565324956",
+    "project_id": "mafqood-app-2026",
+    "storage_bucket": "mafqood-app-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:409565324956:android:befec841704af42c856f59",
+        "android_client_info": {
+          "package_name": "com.mafqoodteam.mafqood"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "409565324956-fg86j9tlt9562j5uvguanph21ssnl1e0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mafqoodteam.mafqood",
+            "certificate_hash": "dcab12db4621235523fc1f4baba0d8d8b48e67d5"
+          }
+        },
+        {
+          "client_id": "409565324956-e4ha6be5akgnp8fi5sgfibcpnjos93ce.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpmBXVH9a8YzyKpUuMQncJJqXlYuW4rXo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "409565324956-e4ha6be5akgnp8fi5sgfibcpnjos93ce.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

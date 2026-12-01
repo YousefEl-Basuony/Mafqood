@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -20,13 +21,19 @@ Future<void> main() async {
     savedAccountManager.load(),
   ]);
 
-  // Uses Fake repositories by default so the app runs immediately without
-  // requiring google-services.json. Swap to FirebaseAuthRepository and
-  // FirebaseMafqoodRepository after running `flutterfire configure`.
-  final AuthRepository authRepository = FakeAuthRepository(
-    initialUser: savedAccountManager.activeAccount,
-  );
-  final MafqoodRepository mafqoodRepository = FakeMafqoodRepository();
+  bool firebaseReady = false;
+  try {
+    await Firebase.initializeApp();
+    firebaseReady = true;
+  } catch (_) {
+    firebaseReady = false;
+  }
+
+  final AuthRepository authRepository = firebaseReady
+      ? FirebaseAuthRepository()
+      : FakeAuthRepository(initialUser: savedAccountManager.activeAccount);
+  final MafqoodRepository mafqoodRepository =
+      firebaseReady ? FirebaseMafqoodRepository() : FakeMafqoodRepository();
 
   runApp(
     MultiProvider(

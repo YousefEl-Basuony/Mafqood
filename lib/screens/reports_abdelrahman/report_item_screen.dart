@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/data/campus_locations.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
@@ -176,8 +177,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                                 isDark,
                                 hint: AppStrings.tr(
                                   isArabic,
-                                  'مثال: المعادي، القاهرة',
-                                  'e.g. Maadi, Cairo',
+                                  'مثال: أكاديمية السلاب أو أي مكان',
+                                  'e.g. El-Sallab Academy or any location',
                                 ),
                               ),
                             ),
@@ -210,6 +211,59 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildFieldLabel(
+                    context,
+                    AppStrings.tr(
+                      isArabic,
+                      'اختيار سريع: أماكن أكاديمية السلاب (المنصورة)',
+                      'Quick Pick: El-Sallab Campus (Mansoura)',
+                    ),
+                    isDark,
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 36,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: CampusLocations.presets.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final item = CampusLocations.presets[idx];
+                        final label = isArabic ? item.ar : item.en;
+                        final selected = _locationController.text == label;
+                        return ChoiceChip(
+                          label: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? AppColors.darkContrast
+                                  : (isDark
+                                      ? AppColors.textLightLabel
+                                      : AppColors.textDarkPrimary),
+                            ),
+                          ),
+                          selected: selected,
+                          selectedColor: AppColors.brandTeal,
+                          backgroundColor: isDark
+                              ? AppColors.chipSurface
+                              : AppColors.lightSurfaceVariant,
+                          side: BorderSide(
+                            color: selected
+                                ? AppColors.brandTeal
+                                : (isDark
+                                    ? AppColors.darkBorder
+                                    : AppColors.lightBorder),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _locationController.text = label);
+                          },
+                        );
+                      },
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _buildFieldLabel(

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../data/local/saved_account_manager.dart';
+import '../data/repositories/auth_repository.dart';
 import '../navigation/app_routes.dart';
+import '../ui/widgets/google_logo_icon.dart';
 import '../ui/widgets/mafqood_glass_background.dart';
 import '../ui/widgets/mafqood_logo.dart';
 
@@ -22,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen>
   late final AnimationController _logoFloatCtrl;
   bool _obscurePassword = true;
   bool _btnPressed = false;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -45,12 +50,55 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  void _navigateToProfile() {
-    Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
+  Future<void> _navigateToProfile() async {
+    if (_loading) return;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    setState(() => _loading = true);
+    try {
+      final auth = context.read<AuthRepository>();
+      final saved = context.read<SavedAccountManager>();
+      if (email.isNotEmpty) {
+        final user = await auth.signInWithEmail(
+          email,
+          password.isEmpty ? '123456' : password,
+        );
+        await saved.saveAccount(user);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _navigateToRegister() {
     Navigator.of(context).pushNamed(AppRoutes.register);
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final auth = context.read<AuthRepository>();
+      final saved = context.read<SavedAccountManager>();
+      final user = await auth.signInWithGoogle();
+      await saved.saveAccount(user);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Widget _staggered(double start, double end, Widget child) {
@@ -237,7 +285,8 @@ class _LoginScreenState extends State<LoginScreen>
                                   onTapCancel: () =>
                                       setState(() => _btnPressed = false),
                                   child: ElevatedButton(
-                                    onPressed: _navigateToProfile,
+                                    onPressed:
+                                        _loading ? null : _navigateToProfile,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.brandTeal,
                                       foregroundColor: AppColors.darkContrast,
@@ -247,14 +296,65 @@ class _LoginScreenState extends State<LoginScreen>
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
-                                    child: const Text(
-                                      'تسجيل الدخول',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
+                                    child: _loading
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: AppColors.darkContrast,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'تسجيل الدخول',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Divider(color: AppColors.darkBorder),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Text(
+                                      'أو',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: AppColors.textLightMuted,
                                       ),
                                     ),
                                   ),
+                                  const Expanded(
+                                    child: Divider(color: AppColors.darkBorder),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              OutlinedButton.icon(
+                                onPressed: _loading ? null : _signInWithGoogle,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.textLightHeading,
+                                  backgroundColor: AppColors.elevatedContainer,
+                                  side: const BorderSide(
+                                    color: AppColors.darkBorder,
+                                  ),
+                                  minimumSize: const Size(double.infinity, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const GoogleLogoIcon(size: 20),
+                                label: const Text(
+                                  'المتابعة بحساب Google',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ],
