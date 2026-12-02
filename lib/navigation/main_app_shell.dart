@@ -7,6 +7,7 @@ import '../data/local/app_settings_manager.dart';
 import '../screens/my_profile_screen.dart';
 import '../screens/reports_abdelrahman/home_feed_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
+import '../screens/smart_yousef/chats_inbox_screen.dart';
 import '../screens/smart_yousef/smart_matches_screen.dart';
 
 /// Main bottom-navigation shell hosting the 4 primary tabs of Mafqood.
@@ -23,6 +24,7 @@ class _MainAppShellState extends State<MainAppShell> {
   static const List<Widget> _tabs = [
     HomeFeedScreen(),
     SearchFilterScreen(),
+    ChatsInboxScreen(),
     SmartMatchesScreen(),
     MyProfileScreen(),
   ];
@@ -68,6 +70,14 @@ class _MainAppShellState extends State<MainAppShell> {
                 color: AppColors.tealTextIcon,
               ),
               label: AppStrings.tr(isArabic, 'البحث', 'Search'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              selectedIcon: const Icon(
+                Icons.chat_bubble_rounded,
+                color: AppColors.tealTextIcon,
+              ),
+              label: AppStrings.tr(isArabic, 'المحادثات', 'Chats'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.auto_awesome_outlined),

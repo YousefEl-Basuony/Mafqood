@@ -1,8 +1,9 @@
 /// المسؤول عن الشاشة: يوسف محمد البسيوني (Yousef Mohamed El-Basuony)
-/// Screen: SafeChatScreen — تصميم Production متكامل مع Empty State مرسوم وردود سريعة.
+/// Screen: SafeChatScreen — محادثة آمنة في الوقت الفعلي مع دعم إرسال الصور.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_strings.dart';
@@ -11,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 import 'widgets/smart_ui_kit.dart';
 
 class SafeChatScreen extends StatefulWidget {
@@ -34,6 +36,8 @@ class SafeChatScreen extends StatefulWidget {
 class _SafeChatScreenState extends State<SafeChatScreen> {
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
+  final _picker = ImagePicker();
+  bool _sendingImage = false;
 
   @override
   void dispose() {
@@ -45,29 +49,178 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
   Future<void> _send([String? quickText]) async {
     final text = (quickText ?? _msgCtrl.text).trim();
     if (text.isEmpty) return;
-    if (quickText == null) _msgCtrl.clear();
 
+    final isArabic = context.read<AppSettingsManager>().isArabic;
     final auth = context.read<AuthRepository>();
     final repo = context.read<MafqoodRepository>();
     final user = auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'سجل الدخول أولاً لإرسال الرسائل',
+              'Please sign in first to send messages',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (quickText == null) _msgCtrl.clear();
 
     final msg = ChatMessage(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
       chatId: widget.chatId,
-      senderId: user?.uid ?? 'guest',
-      senderName: user?.name ?? 'مستخدم مفقود',
+      senderId: user.uid,
+      senderName: user.name.isNotEmpty ? user.name : 'مستخدم مفقود',
       text: text,
       timestamp: DateTime.now(),
     );
 
-    await repo.sendMessage(msg, receiverUserId: widget.peerUserId);
+    try {
+      await repo.sendMessage(
+        msg,
+        receiverUserId: widget.peerUserId,
+        receiverName: widget.peerName,
+        itemTitle: widget.itemTitle,
+      );
+      _scrollToBottom();
+    } catch (e) {
+      if (quickText == null && _msgCtrl.text.isEmpty) {
+        _msgCtrl.text = text;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تعذر إرسال الرسالة: $e',
+              'Failed to send message: $e',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickAndSendImage() async {
+    if (_sendingImage) return;
+    final isArabic = context.read<AppSettingsManager>().isArabic;
+    final user = context.read<AuthRepository>().currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'سجل الدخول أولاً لإرسال الصور',
+              'Please sign in first to send photos',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 45,
+      maxWidth: 800,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _sendingImage = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final repo = context.read<MafqoodRepository>();
+      final fileName = 'chat_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final imageUrl = await repo.uploadImage(
+        bytes,
+        'chats/${widget.chatId}/$fileName',
+      );
+
+      final msg = ChatMessage(
+        id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+        chatId: widget.chatId,
+        senderId: user.uid,
+        senderName: user.name.isNotEmpty ? user.name : 'مستخدم مفقود',
+        text: '',
+        imageUrl: imageUrl,
+        timestamp: DateTime.now(),
+      );
+
+      await repo.sendMessage(
+        msg,
+        receiverUserId: widget.peerUserId,
+        receiverName: widget.peerName,
+        itemTitle: widget.itemTitle,
+      );
+      _scrollToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingImage = false);
+    }
+  }
+
+  void _scrollToBottom() {
     if (_scrollCtrl.hasClients) {
       _scrollCtrl.animateTo(
-        _scrollCtrl.position.maxScrollExtent + 90,
+        _scrollCtrl.position.maxScrollExtent + 120,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
       );
     }
+  }
+
+  void _openImagePreview(String imageUrl) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: MafqoodNetworkImage(
+                source: imageUrl,
+                fit: BoxFit.contain,
+                fallback: const SizedBox(
+                  height: 220,
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: AppColors.textLightMuted,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton.filled(
+                onPressed: () => Navigator.pop(ctx),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black54,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -200,6 +353,22 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
               child: StreamBuilder<List<ChatMessage>>(
                 stream: repo.watchMessages(widget.chatId),
                 builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          AppStrings.tr(
+                            isArabic,
+                            'تعذر تحميل الرسائل: ${snapshot.error}',
+                            'Could not load messages: ${snapshot.error}',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.textLightMuted),
+                        ),
+                      ),
+                    );
+                  }
                   final messages = snapshot.data ?? [];
                   if (messages.isEmpty) {
                     return _EmptyChatIllustration(isArabic: isArabic);
@@ -238,7 +407,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                             ),
                             margin: const EdgeInsets.symmetric(vertical: 4),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
+                              horizontal: 12,
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
@@ -264,14 +433,42 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  msg.text,
-                                  style: const TextStyle(
-                                    color: AppColors.textLightBody,
-                                    fontSize: 13.5,
-                                    height: 1.4,
+                                if (msg.imageUrl != null &&
+                                    msg.imageUrl!.isNotEmpty) ...[
+                                  GestureDetector(
+                                    onTap: () =>
+                                        _openImagePreview(msg.imageUrl!),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: MafqoodNetworkImage(
+                                        source: msg.imageUrl,
+                                        width: 210,
+                                        height: 170,
+                                        fit: BoxFit.cover,
+                                        fallback: Container(
+                                          width: 210,
+                                          height: 120,
+                                          color: AppColors.elevatedContainer,
+                                          child: const Icon(
+                                            Icons.broken_image_outlined,
+                                            color: AppColors.textLightMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (msg.text.isNotEmpty)
+                                    const SizedBox(height: 6),
+                                ],
+                                if (msg.text.isNotEmpty)
+                                  Text(
+                                    msg.text,
+                                    style: const TextStyle(
+                                      color: AppColors.textLightBody,
+                                      fontSize: 13.5,
+                                      height: 1.4,
+                                    ),
+                                  ),
                                 const SizedBox(height: 4),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -371,28 +568,21 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                         border: Border.all(color: AppColors.darkBorder),
                       ),
                       child: IconButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.unreadCardSurface,
-                              content: Text(
-                                AppStrings.tr(
-                                  isArabic,
-                                  'إرفاق الصور متاح قريباً',
-                                  'Image attachment coming soon',
+                        onPressed: _sendingImage ? null : _pickAndSendImage,
+                        icon: _sendingImage
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.tealTextIcon,
                                 ),
-                                style: const TextStyle(
-                                  color: AppColors.textLightHeading,
-                                ),
+                              )
+                            : const Icon(
+                                Icons.add_photo_alternate_outlined,
+                                color: AppColors.textLightLabel,
+                                size: 20,
                               ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.add_photo_alternate_outlined,
-                          color: AppColors.textLightLabel,
-                          size: 20,
-                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -517,7 +707,6 @@ class _EmptyChatIllustrationState extends State<_EmptyChatIllustration>
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Pedestal glow
                     Positioned(
                       bottom: 8,
                       child: Container(
@@ -534,7 +723,6 @@ class _EmptyChatIllustrationState extends State<_EmptyChatIllustration>
                         ),
                       ),
                     ),
-                    // Back slate bubble
                     Positioned(
                       top: 10,
                       left: 18,
@@ -571,7 +759,6 @@ class _EmptyChatIllustrationState extends State<_EmptyChatIllustration>
                         ),
                       ),
                     ),
-                    // Front teal bubble
                     Positioned(
                       bottom: 24,
                       right: 16,
@@ -630,8 +817,8 @@ class _EmptyChatIllustrationState extends State<_EmptyChatIllustration>
             Text(
               AppStrings.tr(
                 widget.isArabic,
-                'يمكنك التواصل مع الطرف الآخر ومتابعة تفاصيل عملية التسليم',
-                'Message the other party and track handover details',
+                'يمكنك التواصل مع الطرف الآخر وإرسال الصور بأمان',
+                'Message the other party and share photos safely',
               ),
               textAlign: TextAlign.center,
               style: const TextStyle(

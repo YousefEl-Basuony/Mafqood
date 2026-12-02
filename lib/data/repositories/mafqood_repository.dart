@@ -1,27 +1,47 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../core/data/mock_data_provider.dart';
 import '../../core/models/app_notification.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/chat_message.dart';
 import '../../core/models/match_result.dart';
 import '../../core/models/report_item.dart';
 
-/// Repository contract for reports, smart matching, safe chat, and notifications.
+/// Repository contract for reports, smart matching, safe chat, users, and notifications.
 abstract class MafqoodRepository {
   Stream<List<ReportItem>> watchReports();
   Stream<List<MatchResult>> watchMatches();
+  Stream<List<ChatThread>> watchChats(String userId);
   Stream<List<ChatMessage>> watchMessages(String chatId);
   Stream<List<AppNotification>> watchNotifications(String userId);
+  Stream<List<AppUser>> watchUsers();
 
   Future<ReportItem> createReport(ReportItem report);
+  Future<void> updateReport(ReportItem report);
   Future<void> approveReport(String reportId);
   Future<void> deleteReport(String reportId);
   Future<void> updateReportStatus(String reportId, ReportStatus status);
+  Future<void> recomputeMatches();
   Future<void> confirmMatch(String matchId);
-  Future<void> sendMessage(ChatMessage message, {String? receiverUserId});
+  Future<void> sendMessage(
+    ChatMessage message, {
+    String? receiverUserId,
+    String? receiverName,
+    String? itemTitle,
+    String? reportId,
+  });
   Future<void> markNotificationRead(String notificationId);
+  Future<void> sendAdminNotification({
+    required String targetUserId,
+    required String title,
+    required String body,
+  });
+  Future<String> uploadImage(Uint8List bytes, String storagePath);
 }
 
 /// In-memory real-time repository with Smart Matching and instant notifications.
@@ -29,14 +49,18 @@ class FakeMafqoodRepository implements MafqoodRepository {
   final List<ReportItem> _reports = List.of(MockDataProvider.initialReports);
   final List<MatchResult> _matches = List.of(MockDataProvider.initialMatches);
   final List<ChatMessage> _messages = List.of(MockDataProvider.initialMessages);
+  final Map<String, ChatThread> _chats = {};
   final List<AppNotification> _notifications =
       List.of(MockDataProvider.initialNotifications);
+  final List<AppUser> _users = List.of(MockDataProvider.demoUsers);
 
   final _reportsController = StreamController<List<ReportItem>>.broadcast();
   final _matchesController = StreamController<List<MatchResult>>.broadcast();
+  final _chatsController = StreamController<List<ChatThread>>.broadcast();
   final _messagesController = StreamController<List<ChatMessage>>.broadcast();
   final _notificationsController =
       StreamController<List<AppNotification>>.broadcast();
+  final _usersController = StreamController<List<AppUser>>.broadcast();
 
   @override
   Stream<List<ReportItem>> watchReports() async* {
@@ -51,6 +75,20 @@ class FakeMafqoodRepository implements MafqoodRepository {
   }
 
   @override
+  Stream<List<ChatThread>> watchChats(String userId) async* {
+    yield _filterChats(userId);
+    yield* _chatsController.stream.map((_) => _filterChats(userId));
+  }
+
+  List<ChatThread> _filterChats(String userId) {
+    final list = _chats.values
+        .where((c) => c.participantIds.contains(userId))
+        .toList()
+      ..sort((a, b) => b.lastMessageTime.compareTo(a.lastMessageTime));
+    return list;
+  }
+
+  @override
   Stream<List<ChatMessage>> watchMessages(String chatId) async* {
     yield _messages.where((m) => m.chatId == chatId).toList();
     yield* _messagesController.stream.map(
@@ -61,7 +99,15 @@ class FakeMafqoodRepository implements MafqoodRepository {
   @override
   Stream<List<AppNotification>> watchNotifications(String userId) async* {
     yield _filterNotifications(userId);
-    yield* _notificationsController.stream.map((_) => _filterNotifications(userId));
+    yield* _notificationsController.stream.map(
+      (_) => _filterNotifications(userId),
+    );
+  }
+
+  @override
+  Stream<List<AppUser>> watchUsers() async* {
+    yield List.unmodifiable(_users);
+    yield* _usersController.stream;
   }
 
   List<AppNotification> _filterNotifications(String userId) {
@@ -85,51 +131,55 @@ class FakeMafqoodRepository implements MafqoodRepository {
     return created;
   }
 
+  @override
+  Future<void> updateReport(ReportItem report) async {
+    final idx = _reports.indexWhere((r) => r.id == report.id);
+    if (idx < 0) return;
+    _reports[idx] = report;
+    _runSmartMatching(report);
+    _reportsController.add(List.unmodifiable(_reports));
+  }
+
+  @override
+  Future<void> recomputeMatches() async {
+    for (final r in List.of(_reports)) {
+      if (r.isApproved && r.status != ReportStatus.found) {
+        _runSmartMatching(r);
+      }
+    }
+  }
+
   void _runSmartMatching(ReportItem newReport) {
     final oppositeType =
         newReport.type == ReportType.lost ? ReportType.found : ReportType.lost;
     final candidates = _reports.where(
-      (r) => r.id != newReport.id && r.type == oppositeType && r.isApproved,
+      (r) =>
+          r.id != newReport.id &&
+          r.type == oppositeType &&
+          r.isApproved &&
+          r.status != ReportStatus.found,
     );
 
     for (final candidate in candidates) {
-      int score = 0;
-      final attrs = <String>[];
+      final lost = newReport.type == ReportType.lost ? newReport : candidate;
+      final found = newReport.type == ReportType.found ? newReport : candidate;
+      final alreadyExists = _matches.any(
+        (m) => m.lostReportId == lost.id && m.foundReportId == found.id,
+      );
+      if (alreadyExists) continue;
 
-      if (candidate.category == newReport.category) {
-        score += 45;
-        attrs.add('الفئة');
-      }
-      if (candidate.color.trim().isNotEmpty &&
-          newReport.color.trim().isNotEmpty &&
-          (candidate.color.contains(newReport.color) ||
-              newReport.color.contains(candidate.color))) {
-        score += 25;
-        attrs.add('اللون: ${newReport.color}');
-      }
-      if (_locationOverlap(candidate.location, newReport.location)) {
-        score += 22;
-        attrs.add('الموقع القريب');
-      }
-      if (_keywordOverlap(candidate.title, newReport.title)) {
-        score += 8;
-        attrs.add('تشابه الوصف');
-      }
-
-      if (score >= 60) {
-        final clamped = score.clamp(60, 99);
-        final lost = newReport.type == ReportType.lost ? newReport : candidate;
-        final found = newReport.type == ReportType.found ? newReport : candidate;
+      final evaluated = _evaluateReportPair(newReport, candidate);
+      if (evaluated != null) {
         final match = MatchResult(
-          id: 'match_${DateTime.now().millisecondsSinceEpoch}_${candidate.id}',
+          id: 'match_${lost.id}_${found.id}',
           lostReportId: lost.id,
           foundReportId: found.id,
           lostItemTitle: lost.title,
           foundItemTitle: found.title,
           lostUserId: lost.userId,
           foundUserId: found.userId,
-          matchPercentage: clamped,
-          matchedAttributes: attrs,
+          matchPercentage: evaluated.score,
+          matchedAttributes: evaluated.attributes,
           createdAt: DateTime.now(),
         );
         _matches.insert(0, match);
@@ -141,8 +191,8 @@ class FakeMafqoodRepository implements MafqoodRepository {
             AppNotification(
               id: 'notif_${DateTime.now().millisecondsSinceEpoch}_$targetUserId',
               userId: targetUserId,
-              title: 'تطابق ذكي بنسبة $clamped%!',
-              titleEn: '$clamped% Smart Match Found!',
+              title: 'تطابق ذكي بنسبة ${evaluated.score}%!',
+              titleEn: '${evaluated.score}% Smart Match Found!',
               body: 'تم العثور على بلاغ مشابه لـ "${newReport.title}".',
               bodyEn: 'A matching report was found for "${newReport.title}".',
               type: NotificationType.match,
@@ -154,16 +204,6 @@ class FakeMafqoodRepository implements MafqoodRepository {
         _notificationsController.add(List.unmodifiable(_notifications));
       }
     }
-  }
-
-  bool _locationOverlap(String a, String b) {
-    final wordsA = a.split(RegExp(r'[\s\-،,]+')).where((w) => w.length > 2);
-    return wordsA.any((w) => b.contains(w));
-  }
-
-  bool _keywordOverlap(String a, String b) {
-    final wordsA = a.split(RegExp(r'\s+')).where((w) => w.length > 2);
-    return wordsA.any((w) => b.contains(w));
   }
 
   @override
@@ -223,9 +263,44 @@ class FakeMafqoodRepository implements MafqoodRepository {
   Future<void> sendMessage(
     ChatMessage message, {
     String? receiverUserId,
+    String? receiverName,
+    String? itemTitle,
+    String? reportId,
   }) async {
     _messages.add(message);
     _messagesController.add(List.unmodifiable(_messages));
+
+    final existing = _chats[message.chatId];
+    final participants = <String>{
+      ...?existing?.participantIds,
+      message.senderId,
+      if (receiverUserId != null && receiverUserId.isNotEmpty) receiverUserId,
+    }.toList();
+    final names = <String, String>{
+      ...?existing?.participantNames,
+      message.senderId: message.senderName,
+      if (receiverUserId != null &&
+          receiverUserId.isNotEmpty &&
+          receiverName != null &&
+          receiverName.isNotEmpty)
+        receiverUserId: receiverName,
+    };
+    _chats[message.chatId] = ChatThread(
+      id: message.chatId,
+      reportId: (reportId != null && reportId.isNotEmpty)
+          ? reportId
+          : (existing?.reportId ?? ''),
+      itemTitle: (itemTitle != null && itemTitle.isNotEmpty)
+          ? itemTitle
+          : (existing?.itemTitle ?? ''),
+      participantIds: participants,
+      participantNames: names,
+      lastMessage: message.imageUrl != null && message.text.isEmpty
+          ? 'صورة'
+          : message.text,
+      lastMessageTime: message.timestamp,
+    );
+    _chatsController.add(_chats.values.toList());
 
     if (receiverUserId != null && receiverUserId.isNotEmpty) {
       _notifications.insert(
@@ -235,8 +310,12 @@ class FakeMafqoodRepository implements MafqoodRepository {
           userId: receiverUserId,
           title: 'رسالة جديدة من ${message.senderName}',
           titleEn: 'New message from ${message.senderName}',
-          body: message.text,
-          bodyEn: message.text,
+          body: message.imageUrl != null && message.text.isEmpty
+              ? 'أرسل لك صورة'
+              : message.text,
+          bodyEn: message.imageUrl != null && message.text.isEmpty
+              ? 'Sent you a photo'
+              : message.text,
           type: NotificationType.message,
           relatedId: message.chatId,
           createdAt: DateTime.now(),
@@ -253,14 +332,45 @@ class FakeMafqoodRepository implements MafqoodRepository {
     _notifications[idx] = _notifications[idx].copyWith(isRead: true);
     _notificationsController.add(List.unmodifiable(_notifications));
   }
+
+  @override
+  Future<void> sendAdminNotification({
+    required String targetUserId,
+    required String title,
+    required String body,
+  }) async {
+    _notifications.insert(
+      0,
+      AppNotification(
+        id: 'notif_adm_${DateTime.now().millisecondsSinceEpoch}',
+        userId: targetUserId,
+        title: title,
+        titleEn: title,
+        body: body,
+        bodyEn: body,
+        type: NotificationType.system,
+        createdAt: DateTime.now(),
+      ),
+    );
+    _notificationsController.add(List.unmodifiable(_notifications));
+  }
+
+  @override
+  Future<String> uploadImage(Uint8List bytes, String storagePath) async {
+    return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+  }
 }
 
-/// Production Firestore repository with real-time Streams and Smart Matching.
+/// Production Firestore + Storage repository with index-free real-time Streams.
 class FirebaseMafqoodRepository implements MafqoodRepository {
-  FirebaseMafqoodRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirebaseMafqoodRepository({
+    FirebaseFirestore? firestore,
+    FirebaseStorage? storage,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _storage = storage ?? FirebaseStorage.instance;
 
   final FirebaseFirestore _firestore;
+  final FirebaseStorage _storage;
 
   @override
   Stream<List<ReportItem>> watchReports() {
@@ -289,6 +399,21 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
   }
 
   @override
+  Stream<List<ChatThread>> watchChats(String userId) {
+    return _firestore
+        .collection('chats')
+        .where('participantIds', arrayContains: userId)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs
+          .map((doc) => ChatThread.fromMap(doc.data(), docId: doc.id))
+          .toList()
+        ..sort((a, b) => b.lastMessageTime.compareTo(a.lastMessageTime));
+      return list;
+    });
+  }
+
+  @override
   Stream<List<ChatMessage>> watchMessages(String chatId) {
     return _firestore
         .collection('chats')
@@ -305,14 +430,29 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
 
   @override
   Stream<List<AppNotification>> watchNotifications(String userId) {
+    // Query ordered by createdAt only so no composite index is required,
+    // and filter for user-specific + broadcast ('all') notifications in Dart.
     return _firestore
         .collection('notifications')
-        .where('userId', isEqualTo: userId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) {
+      return snap.docs
+          .map((doc) => AppNotification.fromMap(doc.data(), docId: doc.id))
+          .where((n) => n.userId == userId || n.userId == 'all')
+          .toList();
+    });
+  }
+
+  @override
+  Stream<List<AppUser>> watchUsers() {
+    return _firestore
+        .collection('users')
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map(
           (snap) => snap.docs
-              .map((doc) => AppNotification.fromMap(doc.data(), docId: doc.id))
+              .map((doc) => AppUser.fromMap(doc.data(), docId: doc.id))
               .toList(),
         );
   }
@@ -326,57 +466,104 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
     return created;
   }
 
-  Future<void> _runFirestoreSmartMatching(ReportItem newReport) async {
+  @override
+  Future<void> updateReport(ReportItem report) async {
+    await _firestore
+        .collection('reports')
+        .doc(report.id)
+        .set(report.toMap(), SetOptions(merge: true));
+    await _runFirestoreSmartMatching(report);
+  }
+
+  @override
+  Future<void> recomputeMatches() async {
+    final snap = await _firestore.collection('reports').get();
+    final reports = snap.docs
+        .map((d) => ReportItem.fromMap(d.data(), docId: d.id))
+        .where((r) => r.isApproved && r.status != ReportStatus.found)
+        .toList();
+    final lostList = reports.where((r) => r.type == ReportType.lost);
+    for (final lost in lostList) {
+      await _runFirestoreSmartMatching(lost, preloadedReports: reports);
+    }
+  }
+
+  Future<void> _runFirestoreSmartMatching(
+    ReportItem newReport, {
+    List<ReportItem>? preloadedReports,
+  }) async {
+    if (!newReport.isApproved || newReport.status == ReportStatus.found) return;
     final opposite =
         newReport.type == ReportType.lost ? ReportType.found : ReportType.lost;
-    final snap = await _firestore
-        .collection('reports')
-        .where('type', isEqualTo: opposite.name)
-        .where('category', isEqualTo: newReport.category.name)
-        .where('isApproved', isEqualTo: true)
-        .get();
 
-    for (final doc in snap.docs) {
-      final candidate = ReportItem.fromMap(doc.data(), docId: doc.id);
-      int score = 50;
-      if (candidate.color == newReport.color) score += 25;
-      if (candidate.location.contains(newReport.location) ||
-          newReport.location.contains(candidate.location)) {
-        score += 20;
-      }
-      if (score >= 65) {
-        final matchRef = _firestore.collection('matches').doc();
-        final lost = newReport.type == ReportType.lost ? newReport : candidate;
-        final found = newReport.type == ReportType.found ? newReport : candidate;
-        final match = MatchResult(
-          id: matchRef.id,
-          lostReportId: lost.id,
-          foundReportId: found.id,
-          lostItemTitle: lost.title,
-          foundItemTitle: found.title,
-          lostUserId: lost.userId,
-          foundUserId: found.userId,
-          matchPercentage: score.clamp(65, 99),
-          matchedAttributes: ['الفئة', 'اللون', 'الموقع'],
-          createdAt: DateTime.now(),
+    final List<ReportItem> candidates;
+    if (preloadedReports != null) {
+      candidates = preloadedReports
+          .where(
+            (r) =>
+                r.id != newReport.id &&
+                r.type == opposite &&
+                r.isApproved &&
+                r.status != ReportStatus.found,
+          )
+          .toList();
+    } else {
+      final snap = await _firestore
+          .collection('reports')
+          .where('type', isEqualTo: opposite.name)
+          .get();
+      candidates = snap.docs
+          .map((doc) => ReportItem.fromMap(doc.data(), docId: doc.id))
+          .where(
+            (r) =>
+                r.id != newReport.id &&
+                r.isApproved &&
+                r.status != ReportStatus.found,
+          )
+          .toList();
+    }
+
+    for (final candidate in candidates) {
+      final evaluated = _evaluateReportPair(newReport, candidate);
+      if (evaluated == null) continue;
+
+      final lost = newReport.type == ReportType.lost ? newReport : candidate;
+      final found = newReport.type == ReportType.found ? newReport : candidate;
+      final deterministicId = 'match_${lost.id}_${found.id}';
+      final matchRef = _firestore.collection('matches').doc(deterministicId);
+      final existing = await matchRef.get();
+      if (existing.exists) continue;
+
+      final match = MatchResult(
+        id: deterministicId,
+        lostReportId: lost.id,
+        foundReportId: found.id,
+        lostItemTitle: lost.title,
+        foundItemTitle: found.title,
+        lostUserId: lost.userId,
+        foundUserId: found.userId,
+        matchPercentage: evaluated.score,
+        matchedAttributes: evaluated.attributes,
+        createdAt: DateTime.now(),
+      );
+      await matchRef.set(match.toMap());
+
+      for (final uid in {lost.userId, found.userId}) {
+        if (uid.isEmpty) continue;
+        final nRef = _firestore.collection('notifications').doc();
+        await nRef.set(
+          AppNotification(
+            id: nRef.id,
+            userId: uid,
+            title: 'تطابق ذكي بنسبة ${match.matchPercentage}%!',
+            titleEn: '${match.matchPercentage}% Smart Match!',
+            body: 'يوجد تطابق لبلاغ "${lost.title}".',
+            bodyEn: 'A new match was found for "${lost.title}".',
+            type: NotificationType.match,
+            relatedId: match.id,
+            createdAt: DateTime.now(),
+          ).toMap(),
         );
-        await matchRef.set(match.toMap());
-        for (final uid in {lost.userId, found.userId}) {
-          final nRef = _firestore.collection('notifications').doc();
-          await nRef.set(
-            AppNotification(
-              id: nRef.id,
-              userId: uid,
-              title: 'تطابق ذكي بنسبة ${match.matchPercentage}%!',
-              titleEn: '${match.matchPercentage}% Smart Match!',
-              body: 'يوجد تطابق جديد لبلاغ "${newReport.title}".',
-              bodyEn: 'A new match was found for "${newReport.title}".',
-              type: NotificationType.match,
-              relatedId: match.id,
-              createdAt: DateTime.now(),
-            ).toMap(),
-          );
-        }
       }
     }
   }
@@ -414,12 +601,42 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
   Future<void> sendMessage(
     ChatMessage message, {
     String? receiverUserId,
+    String? receiverName,
+    String? itemTitle,
+    String? reportId,
   }) async {
-    final ref = _firestore
-        .collection('chats')
-        .doc(message.chatId)
-        .collection('messages')
-        .doc();
+    final chatDoc = _firestore.collection('chats').doc(message.chatId);
+    final participants = <String>[
+      message.senderId,
+      if (receiverUserId != null && receiverUserId.isNotEmpty) receiverUserId,
+    ];
+    final names = <String, dynamic>{
+      message.senderId: message.senderName,
+      if (receiverUserId != null &&
+          receiverUserId.isNotEmpty &&
+          receiverName != null &&
+          receiverName.isNotEmpty)
+        receiverUserId: receiverName,
+    };
+
+    final meta = <String, dynamic>{
+      'id': message.chatId,
+      'participantIds': FieldValue.arrayUnion(participants),
+      'participantNames': names,
+      'lastMessage': message.imageUrl != null && message.text.isEmpty
+          ? 'صورة'
+          : message.text,
+      'lastMessageTime': message.timestamp.toIso8601String(),
+    };
+    if (itemTitle != null && itemTitle.isNotEmpty) {
+      meta['itemTitle'] = itemTitle;
+    }
+    if (reportId != null && reportId.isNotEmpty) {
+      meta['reportId'] = reportId;
+    }
+    await chatDoc.set(meta, SetOptions(merge: true));
+
+    final ref = chatDoc.collection('messages').doc();
     await ref.set(message.copyWith(id: ref.id).toMap());
     if (receiverUserId != null && receiverUserId.isNotEmpty) {
       final nRef = _firestore.collection('notifications').doc();
@@ -429,8 +646,12 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
           userId: receiverUserId,
           title: 'رسالة جديدة من ${message.senderName}',
           titleEn: 'New message from ${message.senderName}',
-          body: message.text,
-          bodyEn: message.text,
+          body: message.imageUrl != null && message.text.isEmpty
+              ? 'أرسل لك صورة'
+              : message.text,
+          bodyEn: message.imageUrl != null && message.text.isEmpty
+              ? 'Sent you a photo'
+              : message.text,
           type: NotificationType.message,
           relatedId: message.chatId,
           createdAt: DateTime.now(),
@@ -446,4 +667,140 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
         .doc(notificationId)
         .update({'isRead': true});
   }
+
+  @override
+  Future<void> sendAdminNotification({
+    required String targetUserId,
+    required String title,
+    required String body,
+  }) async {
+    final ref = _firestore.collection('notifications').doc();
+    await ref.set(
+      AppNotification(
+        id: ref.id,
+        userId: targetUserId,
+        title: title,
+        titleEn: title,
+        body: body,
+        bodyEn: body,
+        type: NotificationType.system,
+        createdAt: DateTime.now(),
+      ).toMap(),
+    );
+  }
+
+  @override
+  Future<String> uploadImage(Uint8List bytes, String storagePath) async {
+    try {
+      final ref = _storage.ref().child(storagePath);
+      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      return await ref.getDownloadURL();
+    } catch (_) {
+      // Fallback to compressed base64 data URI if Storage bucket isn't enabled yet.
+      return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+    }
+  }
+}
+
+class _MatchEvaluation {
+  const _MatchEvaluation({required this.score, required this.attributes});
+
+  final int score;
+  final List<String> attributes;
+}
+
+const Set<String> _matchStopWords = {
+  'في',
+  'من',
+  'علي',
+  'الي',
+  'عند',
+  'لون',
+  'لونه',
+  'ضاع',
+  'مفقود',
+  'موجود',
+  'لقيت',
+  'تم',
+  'العثور',
+  'فقدان',
+  'مع',
+  'داخل',
+  'قرب',
+  'بجانب',
+  'the',
+  'and',
+  'with',
+  'lost',
+  'found',
+  'near',
+  'in',
+  'at',
+};
+
+String _normalizeArabic(String input) {
+  return input
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
+}
+
+Set<String> _tokenize(String input) {
+  final normalized = _normalizeArabic(input);
+  return normalized
+      .split(RegExp(r'[\s\-_,،./()]+'))
+      .where((w) => w.length >= 2 && !_matchStopWords.contains(w))
+      .toSet();
+}
+
+_MatchEvaluation? _evaluateReportPair(ReportItem a, ReportItem b) {
+  int score = 0;
+  final attrs = <String>[];
+
+  if (a.category == b.category) {
+    score += 45;
+    attrs.add('الفئة');
+  }
+
+  final colorA = _normalizeArabic(a.color);
+  final colorB = _normalizeArabic(b.color);
+  if (colorA.isNotEmpty && colorB.isNotEmpty) {
+    final colorTokensA = _tokenize(a.color);
+    final colorTokensB = _tokenize(b.color);
+    if (colorA.contains(colorB) ||
+        colorB.contains(colorA) ||
+        colorTokensA.intersection(colorTokensB).isNotEmpty) {
+      score += 20;
+      attrs.add('اللون');
+    }
+  }
+
+  final locA = _normalizeArabic(a.location);
+  final locB = _normalizeArabic(b.location);
+  if (locA.isNotEmpty && locB.isNotEmpty) {
+    final locTokensA = _tokenize(a.location);
+    final locTokensB = _tokenize(b.location);
+    if (locA.contains(locB) ||
+        locB.contains(locA) ||
+        locTokensA.intersection(locTokensB).isNotEmpty) {
+      score += 20;
+      attrs.add('الموقع القريب');
+    }
+  }
+
+  final textTokensA = _tokenize('${a.title} ${a.description}');
+  final textTokensB = _tokenize('${b.title} ${b.description}');
+  final sharedWords = textTokensA.intersection(textTokensB);
+  if (sharedWords.isNotEmpty) {
+    score += (sharedWords.length >= 2 ? 25 : 15);
+    attrs.add('تشابه الوصف');
+  }
+
+  if (score < 60 || attrs.isEmpty) return null;
+  return _MatchEvaluation(score: score.clamp(60, 99), attributes: attrs);
 }

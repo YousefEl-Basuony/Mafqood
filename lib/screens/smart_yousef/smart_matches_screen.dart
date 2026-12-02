@@ -13,6 +13,7 @@ import '../../data/local/app_settings_manager.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 import 'widgets/smart_ui_kit.dart';
 
 class SmartMatchesScreen extends StatefulWidget {
@@ -24,6 +25,37 @@ class SmartMatchesScreen extends StatefulWidget {
 
 class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
   bool _showConfirmedOnly = false;
+  bool _recomputing = false;
+
+  Future<void> _recomputeMatches() async {
+    if (_recomputing) return;
+    setState(() => _recomputing = true);
+    final isArabic = context.read<AppSettingsManager>().isArabic;
+    try {
+      await context.read<MafqoodRepository>().recomputeMatches();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.unreadCardSurface,
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تم فحص التطابقات وتحديث القائمة',
+              'Smart matches refreshed',
+            ),
+            style: const TextStyle(color: AppColors.textLightHeading),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _recomputing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +81,23 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: AppStrings.tr(isArabic, 'تحديث التطابقات', 'Scan Matches'),
+            onPressed: _recomputing ? null : _recomputeMatches,
+            icon: _recomputing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.tealTextIcon,
+                    ),
+                  )
+                : const Icon(
+                    Icons.sync_rounded,
+                    color: AppColors.tealTextIcon,
+                  ),
+          ),
           IconButton(
             tooltip: AppStrings.tr(isArabic, 'الإشعارات', 'Notifications'),
             onPressed: () =>
@@ -195,6 +244,23 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  const SizedBox(height: 14),
+                                  FilledButton.icon(
+                                    onPressed: _recomputing ? null : _recomputeMatches,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.brandTeal,
+                                      foregroundColor: AppColors.darkContrast,
+                                    ),
+                                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                                    label: Text(
+                                      AppStrings.tr(
+                                        isArabic,
+                                        'ابحث عن تطابقات الآن',
+                                        'Scan for Matches',
+                                      ),
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -323,11 +389,10 @@ class _MatchItemCard extends StatelessWidget {
                     ),
                   ),
                   child: imageUrl != null && imageUrl!.isNotEmpty
-                      ? Image.network(
-                          imageUrl!,
+                      ? MafqoodNetworkImage(
+                          source: imageUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
+                          fallback: const Icon(
                             Icons.inventory_2_outlined,
                             color: AppColors.textLightLabel,
                             size: 28,

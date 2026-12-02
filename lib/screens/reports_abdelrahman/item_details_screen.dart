@@ -5,8 +5,11 @@ import '../../core/localization/app_strings.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
 import '../../ui/widgets/app_card.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 
 class ItemDetailsScreen extends StatelessWidget {
   const ItemDetailsScreen({
@@ -76,11 +79,7 @@ class ItemDetailsScreen extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        AppStrings.tr(
-                          isArabic,
-                          isLost ? 'مفقود • Lost' : 'معثور عليه • Found',
-                          isLost ? 'Lost • مفقود' : 'Found • معثور عليه',
-                        ),
+                        AppStrings.reportTypeLabel(report.type, isArabic),
                         style: TextStyle(
                           color: isDark ? badgeText : badgeTint,
                           fontSize: 12,
@@ -98,8 +97,8 @@ class ItemDetailsScreen extends StatelessWidget {
                         icon: Icons.location_on_outlined,
                         label: AppStrings.tr(
                           isArabic,
-                          'الموقع • Location',
-                          'Location • الموقع',
+                          'الموقع',
+                          'Location',
                         ),
                         value: report.location,
                         isDark: isDark,
@@ -111,8 +110,8 @@ class ItemDetailsScreen extends StatelessWidget {
                         icon: Icons.calendar_today_outlined,
                         label: AppStrings.tr(
                           isArabic,
-                          'التاريخ • Date',
-                          'Date • التاريخ',
+                          'التاريخ',
+                          'Date',
                         ),
                         value: formattedDate,
                         isDark: isDark,
@@ -129,8 +128,8 @@ class ItemDetailsScreen extends StatelessWidget {
                       Text(
                         AppStrings.tr(
                           isArabic,
-                          'التفاصيل الكاملة • Full Description',
-                          'Full Description • التفاصيل الكاملة',
+                          'التفاصيل الكاملة',
+                          'Full Description',
                         ),
                         style: const TextStyle(
                           color: AppColors.tealTextIcon,
@@ -194,45 +193,167 @@ class ItemDetailsScreen extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pushNamed(
-                      context,
-                      AppRoutes.safeChat,
-                      arguments: {
-                        'chatId': 'chat_${report.id}',
-                        'peerName': report.userName.isEmpty
-                            ? 'مستخدم مفقود'
-                            : report.userName,
-                        'peerUserId': report.userId,
-                        'itemTitle': report.title,
-                      },
+              child: Builder(
+                builder: (context) {
+                  final currentUid =
+                      context.watch<AuthRepository>().currentUser?.uid ?? '';
+                  final isOwner = currentUid.isNotEmpty &&
+                      report.userId == currentUid;
+                  final isResolved = report.status == ReportStatus.found;
+
+                  if (isOwner) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.reportItem,
+                                  arguments: report,
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.tealTextIcon,
+                                side: const BorderSide(
+                                  color: AppColors.brandTeal,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              icon: const Icon(Icons.edit_outlined, size: 19),
+                              label: Text(
+                                AppStrings.tr(isArabic, 'تعديل', 'Edit'),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 52,
+                            child: ElevatedButton.icon(
+                              onPressed: isResolved
+                                  ? null
+                                  : () async {
+                                      await context
+                                          .read<MafqoodRepository>()
+                                          .updateReportStatus(
+                                            report.id,
+                                            ReportStatus.found,
+                                          );
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          backgroundColor: AppColors.brandTeal,
+                                          content: Text(
+                                            AppStrings.tr(
+                                              isArabic,
+                                              'تم تحديث الحالة إلى "تم العثور" وإزالة البلاغ من القائمة النشطة',
+                                              'Marked as found & removed from active feed',
+                                            ),
+                                            style: const TextStyle(
+                                              color: AppColors.darkContrast,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                      Navigator.pop(context);
+                                    },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isResolved
+                                    ? AppColors.foundEmeraldTint
+                                        .withValues(alpha: 0.2)
+                                    : AppColors.foundEmeraldTint,
+                                foregroundColor: isResolved
+                                    ? AppColors.foundEmeraldText
+                                    : AppColors.darkContrast,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                elevation: 0,
+                              ),
+                              icon: Icon(
+                                isResolved
+                                    ? Icons.verified_rounded
+                                    : Icons.check_circle_outline_rounded,
+                              ),
+                              label: Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  isResolved
+                                      ? 'تم العثور بالفعل'
+                                      : 'تم العثور عليه',
+                                  isResolved
+                                      ? 'Resolved'
+                                      : 'Mark as Found',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandTeal,
-                    foregroundColor: AppColors.darkContrast,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                  }
+
+                  final peerSuffix = currentUid.isEmpty ? 'guest' : currentUid;
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pushNamed(
+                          context,
+                          AppRoutes.safeChat,
+                          arguments: {
+                            'chatId': 'chat_${report.id}_$peerSuffix',
+                            'peerName': report.userName.isEmpty
+                                ? 'مستخدم مفقود'
+                                : report.userName,
+                            'peerUserId': report.userId,
+                            'itemTitle': report.title,
+                          },
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.brandTeal,
+                        foregroundColor: AppColors.darkContrast,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 20,
+                      ),
+                      label: Text(
+                        AppStrings.tr(
+                          isArabic,
+                          'تواصل بأمان',
+                          'Contact Safely',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    elevation: 0,
-                  ),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
-                  label: Text(
-                    AppStrings.tr(
-                      isArabic,
-                      'تواصل الآمن • Contact Owner',
-                      'Contact Owner • تواصل الآمن',
-                    ),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -259,15 +380,15 @@ class ItemDetailsScreen extends StatelessWidget {
             Center(
               child: report.imageUrl != null && report.imageUrl!.isNotEmpty
                   ? ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.network(
-                  report.imageUrl!,
-                  width: 140,
-                  height: 140,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _buildIconBox(),
-                ),
-              )
+                      borderRadius: BorderRadius.circular(20),
+                      child: MafqoodNetworkImage(
+                        source: report.imageUrl!,
+                        width: 170,
+                        height: 170,
+                        fit: BoxFit.cover,
+                        fallback: _buildIconBox(),
+                      ),
+                    )
                   : _buildIconBox(),
             ),
             Positioned(

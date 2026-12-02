@@ -10,6 +10,7 @@ import '../data/repositories/mafqood_repository.dart';
 import '../navigation/app_routes.dart';
 import '../ui/widgets/app_card.dart';
 import '../ui/widgets/app_screen_container.dart';
+import '../ui/widgets/mafqood_network_image.dart';
 
 /// Production-grade, adaptive profile screen connected to [AuthRepository]
 /// and [MafqoodRepository], with quick access to Admin Dashboard & Settings.
@@ -379,18 +380,32 @@ class MyProfileScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color:
-                                  AppColors.brandTeal.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              _categoryIcon(report.category),
-                              color: AppColors.tealTextIcon,
-                              size: 22,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color:
+                                    AppColors.brandTeal.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: report.imageUrl != null &&
+                                      report.imageUrl!.isNotEmpty
+                                  ? MafqoodNetworkImage(
+                                      source: report.imageUrl!,
+                                      fit: BoxFit.cover,
+                                      fallback: Icon(
+                                        _categoryIcon(report.category),
+                                        color: AppColors.tealTextIcon,
+                                        size: 22,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _categoryIcon(report.category),
+                                      color: AppColors.tealTextIcon,
+                                      size: 22,
+                                    ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -421,7 +436,55 @@ class MyProfileScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: AppStrings.tr(isArabic, 'تعديل', 'Edit'),
+                            onPressed: () => Navigator.of(context).pushNamed(
+                              AppRoutes.reportItem,
+                              arguments: report,
+                            ),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: AppColors.tealTextIcon,
+                              size: 20,
+                            ),
+                          ),
+                          if (!resolved)
+                            IconButton(
+                              tooltip: AppStrings.tr(
+                                isArabic,
+                                'تحديد كـ تم العثور',
+                                'Mark as found',
+                              ),
+                              onPressed: () async {
+                                await repo.updateReportStatus(
+                                  report.id,
+                                  ReportStatus.found,
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: AppColors.brandTeal,
+                                    content: Text(
+                                      AppStrings.tr(
+                                        isArabic,
+                                        'تم تحديث حالة البلاغ إلى تم العثور!',
+                                        'Report marked as found!',
+                                      ),
+                                      style: const TextStyle(
+                                        color: AppColors.darkContrast,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.check_circle_outline_rounded,
+                                color: AppColors.foundEmeraldText,
+                                size: 22,
+                              ),
+                            ),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,

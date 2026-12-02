@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../data/repositories/auth_repository.dart';
 import '../navigation/app_routes.dart';
 import '../ui/widgets/mafqood_glass_background.dart';
 import '../ui/widgets/mafqood_logo.dart';
@@ -58,7 +60,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     Future.delayed(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+      final currentUser = context.read<AuthRepository>().currentUser;
+      Navigator.of(context).pushReplacementNamed(
+        currentUser != null ? AppRoutes.mainShell : AppRoutes.onboarding,
+      );
     });
   }
 

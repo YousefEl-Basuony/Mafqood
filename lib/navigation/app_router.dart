@@ -12,6 +12,7 @@ import '../screens/reports_abdelrahman/report_item_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/smart_yousef/admin_dashboard_screen.dart';
+import '../screens/smart_yousef/chats_inbox_screen.dart';
 import '../screens/smart_yousef/notifications_screen.dart';
 import '../screens/smart_yousef/safe_chat_screen.dart';
 import '../screens/smart_yousef/smart_matches_screen.dart';
@@ -37,11 +38,16 @@ class AppRouter {
       case AppRoutes.homeFeed:
         return MaterialPageRoute(builder: (_) => const HomeFeedScreen());
       case AppRoutes.reportItem:
-        return MaterialPageRoute(builder: (_) => const ReportItemScreen());
+        final existingReport = settings.arguments as ReportItem?;
+        return MaterialPageRoute(
+          builder: (_) => ReportItemScreen(existingReport: existingReport),
+        );
       case AppRoutes.searchFilter:
         return MaterialPageRoute(builder: (_) => const SearchFilterScreen());
       case AppRoutes.smartMatches:
         return MaterialPageRoute(builder: (_) => const SmartMatchesScreen());
+      case AppRoutes.chatsInbox:
+        return MaterialPageRoute(builder: (_) => const ChatsInboxScreen());
       case AppRoutes.myProfile:
         return MaterialPageRoute(builder: (_) => const MyProfileScreen());
       case AppRoutes.adminDashboard:

@@ -9,6 +9,7 @@ import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
 import '../../ui/widgets/app_card.dart';
 import '../../ui/widgets/app_screen_container.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 
 class SearchFilterScreen extends StatefulWidget {
   const SearchFilterScreen({super.key});
@@ -125,6 +126,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
 
                 final reports = (snapshot.data ?? []).where((item) {
                   if (!item.isApproved) return false;
+                  if (item.status == ReportStatus.found) return false;
                   if (_selectedCategory != null &&
                       item.category != _selectedCategory) {
                     return false;
@@ -267,8 +269,8 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
           final cat = items[index];
           final selected = _selectedCategory == cat;
           final label = cat == null
-              ? AppStrings.tr(isArabic, 'الكل • All', 'All • الكل')
-              : '${AppStrings.categoryLabel(cat, isArabic)} • ${AppStrings.categoryLabel(cat, !isArabic)}';
+              ? AppStrings.tr(isArabic, 'الكل', 'All')
+              : AppStrings.categoryLabel(cat, isArabic);
 
           return GestureDetector(
             onTap: () => setState(() => _selectedCategory = cat),
@@ -370,21 +372,33 @@ class _SearchResultCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF263348), Color(0xFF2A9D8F)],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF263348), Color(0xFF2A9D8F)],
+                ),
               ),
-            ),
-            child: Icon(
-              _categoryIcon(report.category),
-              size: 30,
-              color: Colors.white,
+              child: report.imageUrl != null && report.imageUrl!.isNotEmpty
+                  ? MafqoodNetworkImage(
+                      source: report.imageUrl!,
+                      fit: BoxFit.cover,
+                      fallback: Icon(
+                        _categoryIcon(report.category),
+                        size: 30,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Icon(
+                      _categoryIcon(report.category),
+                      size: 30,
+                      color: Colors.white,
+                    ),
             ),
           ),
           const SizedBox(width: 14),
