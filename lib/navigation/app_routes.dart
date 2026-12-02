@@ -13,6 +13,7 @@ class AppRoutes {
   static const String itemDetails = '/item-details';
   static const String searchFilter = '/search-filter';
   static const String smartMatches = '/smart-matches';
+  static const String chatsInbox = '/chats-inbox';
   static const String safeChat = '/safe-chat';
   static const String adminDashboard = '/admin-dashboard';
   static const String notifications = '/notifications';

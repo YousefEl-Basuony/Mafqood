@@ -12,6 +12,7 @@ abstract class AuthRepository {
   AppUser? get currentUser;
   Stream<AppUser?> get authStateChanges;
 
+  Future<AppUser?> restoreSession();
   Future<AppUser> signInWithEmail(String email, String password);
   Future<AppUser> registerWithEmail({
     required String name,
@@ -36,6 +37,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   AppUser? get currentUser => _currentUser;
+
+  @override
+  Future<AppUser?> restoreSession() async => _currentUser;
 
   @override
   Stream<AppUser?> get authStateChanges async* {
@@ -126,8 +130,56 @@ class FirebaseAuthRepository implements AuthRepository {
   bool _googleInitialized = false;
   AppUser? _cachedUser;
 
+  static const Set<String> _adminEmails = {
+    'youssefmo7ahmefd76@gmail.com',
+    'youssefmohamedelbasouny@gmail.com',
+    'yousef@mafqood.app',
+  };
+
+  bool _isAdminEmail(String? email) =>
+      email != null && _adminEmails.contains(email.trim().toLowerCase());
+
   @override
   AppUser? get currentUser => _cachedUser;
+
+  @override
+  Future<AppUser?> restoreSession() async {
+    final fbUser = _auth.currentUser;
+    if (fbUser == null) {
+      _cachedUser = null;
+      return null;
+    }
+    try {
+      final doc = await _firestore.collection('users').doc(fbUser.uid).get();
+      if (doc.exists && doc.data() != null) {
+        final loaded = AppUser.fromMap(doc.data()!, docId: doc.id);
+        final shouldBeAdmin = loaded.isAdmin || _isAdminEmail(fbUser.email);
+        _cachedUser = shouldBeAdmin && !loaded.isAdmin
+            ? loaded.copyWith(role: 'admin')
+            : loaded;
+        if (shouldBeAdmin && !loaded.isAdmin) {
+          await _firestore
+              .collection('users')
+              .doc(fbUser.uid)
+              .set({'role': 'admin'}, SetOptions(merge: true));
+        }
+        return _cachedUser;
+      }
+    } catch (_) {
+      // Fall back to FirebaseAuth metadata when offline or unreadable.
+    }
+    _cachedUser = AppUser(
+      uid: fbUser.uid,
+      name: (fbUser.displayName ?? '').trim().isNotEmpty
+          ? fbUser.displayName!.trim()
+          : (fbUser.email?.split('@').first ?? 'مستخدم'),
+      email: fbUser.email ?? '',
+      phone: fbUser.phoneNumber ?? '',
+      role: _isAdminEmail(fbUser.email) ? 'admin' : 'user',
+      createdAt: DateTime.now(),
+    );
+    return _cachedUser;
+  }
 
   @override
   Stream<AppUser?> get authStateChanges {
@@ -159,18 +211,29 @@ class FirebaseAuthRepository implements AuthRepository {
       password: password,
     );
     final uid = cred.user!.uid;
-    final doc = await _firestore.collection('users').doc(uid).get();
-    final user = doc.exists && doc.data() != null
-        ? AppUser.fromMap(doc.data()!, docId: uid)
-        : AppUser(
-            uid: uid,
-            name: cred.user?.displayName ?? email.split('@').first,
-            email: email.trim(),
-            phone: '',
-            createdAt: DateTime.now(),
-          );
-    _cachedUser = user;
-    return user;
+    final docRef = _firestore.collection('users').doc(uid);
+    final doc = await docRef.get();
+    final isAdmin = _isAdminEmail(email);
+    if (doc.exists && doc.data() != null) {
+      var user = AppUser.fromMap(doc.data()!, docId: uid);
+      if (isAdmin && !user.isAdmin) {
+        user = user.copyWith(role: 'admin');
+        await docRef.update({'role': 'admin'});
+      }
+      _cachedUser = user;
+    } else {
+      final user = AppUser(
+        uid: uid,
+        name: cred.user?.displayName ?? email.split('@').first,
+        email: email.trim(),
+        phone: '',
+        role: isAdmin ? 'admin' : 'user',
+        createdAt: DateTime.now(),
+      );
+      await docRef.set(user.toMap());
+      _cachedUser = user;
+    }
+    return _cachedUser!;
   }
 
   @override
@@ -218,14 +281,21 @@ class FirebaseAuthRepository implements AuthRepository {
     final fbUser = userCred.user!;
     final docRef = _firestore.collection('users').doc(fbUser.uid);
     final doc = await docRef.get();
+    final isAdmin = _isAdminEmail(fbUser.email ?? googleAccount.email);
     if (doc.exists && doc.data() != null) {
-      _cachedUser = AppUser.fromMap(doc.data()!, docId: fbUser.uid);
+      var user = AppUser.fromMap(doc.data()!, docId: fbUser.uid);
+      if (isAdmin && !user.isAdmin) {
+        user = user.copyWith(role: 'admin');
+        await docRef.update({'role': 'admin'});
+      }
+      _cachedUser = user;
     } else {
       _cachedUser = AppUser(
         uid: fbUser.uid,
         name: fbUser.displayName ?? googleAccount.displayName ?? 'مستخدم مفقود',
         email: fbUser.email ?? googleAccount.email,
         phone: fbUser.phoneNumber ?? '',
+        role: isAdmin ? 'admin' : 'user',
         avatarUrl: fbUser.photoURL,
         createdAt: DateTime.now(),
       );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/data/campus_locations.dart';
@@ -7,11 +8,15 @@ import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/local/saved_account_manager.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../ui/widgets/app_screen_container.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 
 class ReportItemScreen extends StatefulWidget {
-  const ReportItemScreen({super.key});
+  const ReportItemScreen({super.key, this.existingReport});
+
+  final ReportItem? existingReport;
 
   @override
   State<ReportItemScreen> createState() => _ReportItemScreenState();
@@ -27,8 +32,32 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   ReportType _selectedType = ReportType.lost;
   ItemCategory _selectedCategory = ItemCategory.wallet;
   DateTime _selectedDate = DateTime.now();
-  String? _mockImageName;
+  String? _pickedImageName;
+  String? _uploadedImageUrl;
+  bool _isUploadingImage = false;
   bool _isSubmitting = false;
+  final _picker = ImagePicker();
+
+  bool get _isEditing => widget.existingReport != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingReport;
+    if (existing != null) {
+      _selectedType = existing.type;
+      _selectedCategory = existing.category;
+      _selectedDate = existing.date;
+      _titleController.text = existing.title;
+      _colorController.text = existing.color;
+      _locationController.text = existing.location;
+      _descriptionController.text = existing.description;
+      _uploadedImageUrl = existing.imageUrl;
+      if (existing.imageUrl != null && existing.imageUrl!.isNotEmpty) {
+        _pickedImageName = 'صورة حالية';
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -58,48 +87,80 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
     final isArabic = context.read<AppSettingsManager>().isArabic;
     final repo = context.read<MafqoodRepository>();
-    final currentUser = context.read<SavedAccountManager>().activeAccount;
+    final currentUser = context.read<AuthRepository>().currentUser ??
+        context.read<SavedAccountManager>().activeAccount;
 
-    final newReport = ReportItem(
-      id: '',
-      userId: currentUser?.uid ?? 'user_abdelrahman',
-      userName: currentUser?.name ?? 'عبدالرحمن محمد',
-      type: _selectedType,
-      category: _selectedCategory,
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      color: _colorController.text.trim().isEmpty
-          ? (isArabic ? 'غير محدد' : 'Unspecified')
-          : _colorController.text.trim(),
-      location: _locationController.text.trim(),
-      date: _selectedDate,
-      status: ReportStatus.searching,
-      isApproved: true,
-      createdAt: DateTime.now(),
-    );
+    try {
+      final existing = widget.existingReport;
+      if (existing != null) {
+        final updated = existing.copyWith(
+          type: _selectedType,
+          category: _selectedCategory,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          color: _colorController.text.trim().isEmpty
+              ? (isArabic ? 'غير محدد' : 'Unspecified')
+              : _colorController.text.trim(),
+          location: _locationController.text.trim(),
+          date: _selectedDate,
+          imageUrl: _uploadedImageUrl,
+        );
+        await repo.updateReport(updated);
+      } else {
+        final newReport = ReportItem(
+          id: '',
+          userId: currentUser?.uid ?? 'user_abdelrahman',
+          userName: currentUser?.name ?? 'مستخدم مفقود',
+          type: _selectedType,
+          category: _selectedCategory,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          color: _colorController.text.trim().isEmpty
+              ? (isArabic ? 'غير محدد' : 'Unspecified')
+              : _colorController.text.trim(),
+          location: _locationController.text.trim(),
+          date: _selectedDate,
+          imageUrl: _uploadedImageUrl,
+          status: ReportStatus.searching,
+          isApproved: true,
+          createdAt: DateTime.now(),
+        );
+        await repo.createReport(newReport);
+      }
 
-    await repo.createReport(newReport);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.brandTeal,
-        content: Text(
-          AppStrings.tr(
-            isArabic,
-            'تم نشر البلاغ بنجاح وتفعيل المطابقة الذكية!',
-            'Report submitted & Smart Matching activated!',
-          ),
-          style: const TextStyle(
-            color: AppColors.darkContrast,
-            fontWeight: FontWeight.w700,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.brandTeal,
+          content: Text(
+            existing != null
+                ? AppStrings.tr(
+                    isArabic,
+                    'تم حفظ تعديلات البلاغ بنجاح!',
+                    'Report updated successfully!',
+                  )
+                : AppStrings.tr(
+                    isArabic,
+                    'تم نشر البلاغ بنجاح وتفعيل المطابقة الذكية!',
+                    'Report submitted & Smart Matching activated!',
+                  ),
+            style: const TextStyle(
+              color: AppColors.darkContrast,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-      ),
-    );
-    Navigator.pop(context);
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
   }
 
   @override
@@ -127,8 +188,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     context,
                     AppStrings.tr(
                       isArabic,
-                      'عنوان البلاغ • Item Title',
-                      'Item Title • عنوان البلاغ',
+                      'عنوان البلاغ',
+                      'Item Title',
                     ),
                     isDark,
                   ),
@@ -150,7 +211,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   const SizedBox(height: 16),
                   _buildFieldLabel(
                     context,
-                    AppStrings.tr(isArabic, 'الفئة • Category', 'Category • الفئة'),
+                    AppStrings.tr(isArabic, 'الفئة', 'Category'),
                     isDark,
                   ),
                   const SizedBox(height: 8),
@@ -164,7 +225,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                           children: [
                             _buildFieldLabel(
                               context,
-                              AppStrings.tr(isArabic, 'الموقع • Location', 'Location'),
+                              AppStrings.tr(isArabic, 'الموقع', 'Location'),
                               isDark,
                             ),
                             const SizedBox(height: 8),
@@ -192,7 +253,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                           children: [
                             _buildFieldLabel(
                               context,
-                              AppStrings.tr(isArabic, 'اللون • Color', 'Color'),
+                              AppStrings.tr(isArabic, 'اللون', 'Color'),
                               isDark,
                             ),
                             const SizedBox(height: 8),
@@ -270,8 +331,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     context,
                     AppStrings.tr(
                       isArabic,
-                      'تاريخ الفقدان / العثور • Date',
-                      'Date • التاريخ',
+                      'تاريخ الفقدان أو العثور',
+                      'Date',
                     ),
                     isDark,
                   ),
@@ -319,8 +380,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     context,
                     AppStrings.tr(
                       isArabic,
-                      'الوصف الدقيق • Detailed Description',
-                      'Detailed Description • الوصف الدقيق',
+                      'الوصف الدقيق',
+                      'Detailed Description',
                     ),
                     isDark,
                   ),
@@ -345,8 +406,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     context,
                     AppStrings.tr(
                       isArabic,
-                      'صورة العنصر • Upload Image',
-                      'Upload Image • صورة العنصر',
+                      'صورة العنصر',
+                      'Item Photo',
                     ),
                     isDark,
                   ),
@@ -375,11 +436,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                         ),
                       )
                           : Text(
-                        AppStrings.tr(
-                          isArabic,
-                          'إرسال البلاغ • Submit',
-                          'Submit • إرسال البلاغ',
-                        ),
+                        _isEditing
+                            ? AppStrings.tr(isArabic, 'حفظ التعديلات', 'Save Changes')
+                            : AppStrings.tr(isArabic, 'إرسال البلاغ', 'Submit Report'),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -424,13 +483,19 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              AppStrings.tr(isArabic, 'الإبلاغ عن عنصر', 'Report an Item'),
+              _isEditing
+                  ? AppStrings.tr(isArabic, 'تعديل البلاغ', 'Edit Report')
+                  : AppStrings.tr(isArabic, 'بلاغ جديد', 'New Report'),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             Text(
-              'Report Lost or Found',
+              AppStrings.tr(
+                isArabic,
+                'أكاديمية السلاب بالمنصورة',
+                'El-Sallab Academy',
+              ),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: isDark
                     ? AppColors.textLightMuted
@@ -458,7 +523,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         children: [
           Expanded(
             child: _buildSegment(
-              label: AppStrings.tr(isArabic, 'مفقود • Lost', 'Lost • مفقود'),
+              label: AppStrings.tr(isArabic, 'مفقود', 'Lost'),
               selected: _selectedType == ReportType.lost,
               isDark: isDark,
               onTap: () => setState(() => _selectedType = ReportType.lost),
@@ -469,8 +534,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             child: _buildSegment(
               label: AppStrings.tr(
                 isArabic,
-                'معثور عليه • Found',
-                'Found • معثور عليه',
+                'معثور عليه',
+                'Found',
               ),
               selected: _selectedType == ReportType.found,
               isDark: isDark,
@@ -570,12 +635,10 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             color: AppColors.tealTextIcon,
           ),
           items: ItemCategory.values.map((category) {
-            final ar = AppStrings.categoryLabel(category, true);
-            final en = AppStrings.categoryLabel(category, false);
             return DropdownMenuItem(
               value: category,
               child: Text(
-                isArabic ? '$ar • $en' : '$en • $ar',
+                AppStrings.categoryLabel(category, isArabic),
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
               ),
             );
@@ -588,17 +651,42 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
+  Future<void> _pickReportImage() async {
+    if (_isUploadingImage) return;
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 45,
+      maxWidth: 800,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _isUploadingImage = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final repo = context.read<MafqoodRepository>();
+      final url = await repo.uploadImage(
+        bytes,
+        'reports/rep_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      if (!mounted) return;
+      setState(() {
+        _pickedImageName = picked.name;
+        _uploadedImageUrl = url;
+      });
+    } finally {
+      if (mounted) setState(() => _isUploadingImage = false);
+    }
+  }
+
   Widget _buildImageUploadBox(bool isArabic, bool isDark) {
+    final hasImage = _uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty;
+
     return InkWell(
-      onTap: () {
-        setState(() {
-          _mockImageName = _mockImageName == null ? 'item_photo_01.jpg' : null;
-        });
-      },
+      onTap: _isUploadingImage ? null : _pickReportImage,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         decoration: BoxDecoration(
           color: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
           borderRadius: BorderRadius.circular(16),
@@ -608,21 +696,52 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ),
         child: Column(
           children: [
-            Icon(
-              _mockImageName == null
-                  ? Icons.cloud_upload_outlined
-                  : Icons.check_circle_outline_rounded,
-              size: 32,
-              color: AppColors.tealTextIcon,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _mockImageName ??
-                  AppStrings.tr(
-                    isArabic,
-                    'اضغط لرفع صورة • Upload Image',
-                    'Upload Image • اضغط لرفع صورة',
+            if (_isUploadingImage)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: AppColors.tealTextIcon,
+                ),
+              )
+            else if (hasImage)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: MafqoodNetworkImage(
+                  source: _uploadedImageUrl!,
+                  width: 140,
+                  height: 140,
+                  fit: BoxFit.cover,
+                  fallback: const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 36,
+                    color: AppColors.tealTextIcon,
                   ),
+                ),
+              )
+            else
+              const Icon(
+                Icons.cloud_upload_outlined,
+                size: 32,
+                color: AppColors.tealTextIcon,
+              ),
+            const SizedBox(height: 10),
+            Text(
+              hasImage
+                  ? AppStrings.tr(
+                      isArabic,
+                      'تم اختيار الصورة — اضغط للتغيير',
+                      'Photo attached — tap to change',
+                    )
+                  : (_pickedImageName ??
+                      AppStrings.tr(
+                        isArabic,
+                        'اضغط لإضافة صورة من المعرض',
+                        'Tap to upload photo from gallery',
+                      )),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.tealTextIcon,
                 fontWeight: FontWeight.w700,
@@ -631,7 +750,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'PNG, JPG up to 10MB',
+              AppStrings.tr(
+                isArabic,
+                'JPG أو PNG لوضوح التطابق',
+                'JPG or PNG for clearer matching',
+              ),
               style: TextStyle(
                 color: isDark
                     ? AppColors.textLightSubtle

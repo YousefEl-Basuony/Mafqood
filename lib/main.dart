@@ -32,6 +32,7 @@ Future<void> main() async {
   final AuthRepository authRepository = firebaseReady
       ? FirebaseAuthRepository()
       : FakeAuthRepository(initialUser: savedAccountManager.activeAccount);
+  await authRepository.restoreSession();
   final MafqoodRepository mafqoodRepository =
       firebaseReady ? FirebaseMafqoodRepository() : FakeMafqoodRepository();
 

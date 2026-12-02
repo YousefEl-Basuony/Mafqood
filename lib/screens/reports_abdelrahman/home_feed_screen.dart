@@ -9,6 +9,7 @@ import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
 import '../../ui/widgets/app_card.dart';
 import '../../ui/widgets/app_screen_container.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 
 class HomeFeedScreen extends StatefulWidget {
   const HomeFeedScreen({super.key});
@@ -67,6 +68,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 final allReports = snapshot.data ?? [];
                 final filteredReports = allReports.where((item) {
                   if (!item.isApproved) return false;
+                  if (item.status == ReportStatus.found) return false;
                   if (item.type != _selectedType) return false;
                   if (_quickQuery.trim().isEmpty) return true;
                   final q = _quickQuery.toLowerCase();
@@ -275,7 +277,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         children: [
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(isArabic, 'مفقود • Lost', 'Lost • مفقود'),
+              label: AppStrings.tr(isArabic, 'مفقود', 'Lost'),
               isSelected: _selectedType == ReportType.lost,
               isDark: isDark,
               onTap: () => setState(() => _selectedType = ReportType.lost),
@@ -284,8 +286,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           const SizedBox(width: 4),
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(
-                  isArabic, 'معثور عليه • Found', 'Found • معثور عليه'),
+              label: AppStrings.tr(isArabic, 'معثور عليه', 'Found'),
               isSelected: _selectedType == ReportType.found,
               isDark: isDark,
               onTap: () => setState(() => _selectedType = ReportType.found),
@@ -459,20 +460,20 @@ class _FeedReportCard extends StatelessWidget {
                 ),
               ),
               child: report.imageUrl != null && report.imageUrl!.isNotEmpty
-                  ? Image.network(
-                report.imageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  _categoryIcon(report.category),
-                  size: 32,
-                  color: Colors.white,
-                ),
-              )
+                  ? MafqoodNetworkImage(
+                      source: report.imageUrl!,
+                      fit: BoxFit.cover,
+                      fallback: Icon(
+                        _categoryIcon(report.category),
+                        size: 32,
+                        color: Colors.white,
+                      ),
+                    )
                   : Icon(
-                _categoryIcon(report.category),
-                size: 32,
-                color: Colors.white,
-              ),
+                      _categoryIcon(report.category),
+                      size: 32,
+                      color: Colors.white,
+                    ),
             ),
           ),
           const SizedBox(width: 14),
