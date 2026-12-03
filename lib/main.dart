@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -26,7 +28,7 @@ Future<void> main() async {
 
   bool firebaseReady = false;
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp().timeout(const Duration(seconds: 3));
     firebaseReady = true;
   } catch (_) {
     firebaseReady = false;
@@ -35,20 +37,8 @@ Future<void> main() async {
   final AuthRepository authRepository = firebaseReady
       ? FirebaseAuthRepository()
       : FakeAuthRepository(initialUser: savedAccountManager.activeAccount);
-  await authRepository.restoreSession();
-
-  await PushNotificationService.instance.initialize(
-    navigatorKey: _rootNavigatorKey,
-    notificationsEnabled: settingsManager.notificationsEnabled,
-    isArabic: settingsManager.isArabic,
-    firebaseReady: firebaseReady,
-  );
-  await PushNotificationService.instance.syncUserToken(
-    authRepository.currentUser?.uid,
-  );
-  authRepository.authStateChanges.listen((user) {
-    PushNotificationService.instance.syncUserToken(user?.uid);
-  });
+  // Instant synchronous hydration from cached FirebaseAuth / SavedAccount so UI renders immediately.
+  authRepository.hydrateSync(savedAccountManager.activeAccount);
 
   final MafqoodRepository mafqoodRepository =
       firebaseReady ? FirebaseMafqoodRepository() : FakeMafqoodRepository();
@@ -64,10 +54,85 @@ Future<void> main() async {
       child: const MafqoodApp(),
     ),
   );
+
+  // Warm up network profile sync & FCM after first frame so startup is instant.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      _warmUpServices(
+        authRepository: authRepository,
+        savedAccountManager: savedAccountManager,
+        settingsManager: settingsManager,
+        firebaseReady: firebaseReady,
+      ),
+    );
+  });
 }
 
-class MafqoodApp extends StatelessWidget {
+Future<void> _warmUpServices({
+  required AuthRepository authRepository,
+  required SavedAccountManager savedAccountManager,
+  required AppSettingsManager settingsManager,
+  required bool firebaseReady,
+}) async {
+  try {
+    final restored = await authRepository.restoreSession();
+    if (restored != null) {
+      await savedAccountManager.saveAccount(restored);
+      await authRepository.setPresence(isOnline: true);
+    }
+  } catch (_) {}
+
+  try {
+    await PushNotificationService.instance.initialize(
+      navigatorKey: _rootNavigatorKey,
+      notificationsEnabled: settingsManager.notificationsEnabled,
+      isArabic: settingsManager.isArabic,
+      firebaseReady: firebaseReady,
+    );
+    await PushNotificationService.instance.syncUserToken(
+      authRepository.currentUser?.uid,
+    );
+    authRepository.authStateChanges.listen((user) {
+      PushNotificationService.instance.syncUserToken(user?.uid);
+      if (user != null) {
+        authRepository.setPresence(isOnline: true);
+      }
+    });
+  } catch (_) {}
+}
+
+class MafqoodApp extends StatefulWidget {
   const MafqoodApp({super.key});
+
+  @override
+  State<MafqoodApp> createState() => _MafqoodAppState();
+}
+
+class _MafqoodAppState extends State<MafqoodApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final auth = context.read<AuthRepository>();
+    if (auth.currentUser == null) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(auth.setPresence(isOnline: true));
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      unawaited(auth.setPresence(isOnline: false));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

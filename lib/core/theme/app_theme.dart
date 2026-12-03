@@ -7,7 +7,11 @@ import 'app_colors.dart';
 class AppTheme {
   const AppTheme._();
 
+  static ThemeData? _cachedLight;
+  static ThemeData? _cachedDark;
+
   static ThemeData lightTheme() {
+    if (_cachedLight != null) return _cachedLight!;
     final cairoFamily = GoogleFonts.cairo().fontFamily;
     final base = ThemeData(
       useMaterial3: true,
@@ -33,7 +37,7 @@ class AppTheme {
       displayColor: AppColors.textDarkPrimary,
     );
 
-    return base.copyWith(
+    _cachedLight = base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.lightSurface,
@@ -96,9 +100,11 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
+    return _cachedLight!;
   }
 
   static ThemeData darkTheme() {
+    if (_cachedDark != null) return _cachedDark!;
     final cairoFamily = GoogleFonts.cairo().fontFamily;
     final base = ThemeData(
       useMaterial3: true,
@@ -124,7 +130,7 @@ class AppTheme {
       displayColor: AppColors.textLightPrimary,
     );
 
-    return base.copyWith(
+    _cachedDark = base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bgBottom,
@@ -184,5 +190,6 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
+    return _cachedDark!;
   }
 }

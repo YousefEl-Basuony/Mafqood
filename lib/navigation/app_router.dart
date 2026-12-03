@@ -67,9 +67,10 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => SafeChatScreen(
             chatId: (args['chatId'] as String?) ?? 'default_chat',
-            peerName: (args['peerName'] as String?) ?? 'مستخدم مفقود',
+            peerName: (args['peerName'] as String?) ?? '',
             peerUserId: (args['peerUserId'] as String?) ?? '',
             itemTitle: (args['itemTitle'] as String?) ?? 'بلاغ مفقود',
+            reportId: (args['reportId'] as String?) ?? '',
           ),
         );
       default:

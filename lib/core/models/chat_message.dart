@@ -96,6 +96,8 @@ class ChatThread {
     this.participantIds = const [],
     this.participantNames = const {},
     this.lastMessage = '',
+    this.lastSenderId = '',
+    this.unreadCounts = const {},
     required this.lastMessageTime,
   });
 
@@ -105,7 +107,14 @@ class ChatThread {
   final List<String> participantIds;
   final Map<String, String> participantNames;
   final String lastMessage;
+  final String lastSenderId;
+  final Map<String, int> unreadCounts;
   final DateTime lastMessageTime;
+
+  int unreadCountFor(String myUid) {
+    if (myUid.isEmpty) return 0;
+    return unreadCounts[myUid] ?? 0;
+  }
 
   String? peerIdFor(String myUid) {
     for (final id in participantIds) {
@@ -114,17 +123,45 @@ class ChatThread {
     return null;
   }
 
-  String peerNameFor(String myUid, {String fallback = 'مستخدم مفقود'}) {
+  String peerNameFor(String myUid, {String fallback = 'طالب السلاب'}) {
     final peerId = peerIdFor(myUid);
-    if (peerId != null && (participantNames[peerId] ?? '').trim().isNotEmpty) {
-      return participantNames[peerId]!.trim();
+    if (peerId != null) {
+      final candidate = (participantNames[peerId] ?? '').trim();
+      if (candidate.isNotEmpty && candidate != 'مستخدم مفقود') {
+        return candidate;
+      }
     }
     for (final entry in participantNames.entries) {
-      if (entry.key != myUid && entry.value.trim().isNotEmpty) {
-        return entry.value.trim();
+      final val = entry.value.trim();
+      if (entry.key != myUid && val.isNotEmpty && val != 'مستخدم مفقود') {
+        return val;
       }
     }
     return fallback;
+  }
+
+  ChatThread copyWith({
+    String? id,
+    String? reportId,
+    String? itemTitle,
+    List<String>? participantIds,
+    Map<String, String>? participantNames,
+    String? lastMessage,
+    String? lastSenderId,
+    Map<String, int>? unreadCounts,
+    DateTime? lastMessageTime,
+  }) {
+    return ChatThread(
+      id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
+      itemTitle: itemTitle ?? this.itemTitle,
+      participantIds: participantIds ?? this.participantIds,
+      participantNames: participantNames ?? this.participantNames,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastSenderId: lastSenderId ?? this.lastSenderId,
+      unreadCounts: unreadCounts ?? this.unreadCounts,
+      lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+    );
   }
 
   factory ChatThread.fromMap(Map<String, dynamic> map, {String? docId}) {
@@ -133,6 +170,14 @@ class ChatThread {
     if (rawNames is Map) {
       for (final entry in rawNames.entries) {
         parsedNames[entry.key.toString()] = (entry.value ?? '').toString();
+      }
+    }
+    final rawUnread = map['unreadCounts'];
+    final parsedUnread = <String, int>{};
+    if (rawUnread is Map) {
+      for (final entry in rawUnread.entries) {
+        final v = entry.value;
+        parsedUnread[entry.key.toString()] = (v is num) ? v.toInt() : 0;
       }
     }
     return ChatThread(
@@ -144,6 +189,8 @@ class ChatThread {
       ),
       participantNames: parsedNames,
       lastMessage: (map['lastMessage'] as String?) ?? '',
+      lastSenderId: (map['lastSenderId'] as String?) ?? '',
+      unreadCounts: parsedUnread,
       lastMessageTime: ChatMessage._parseDate(map['lastMessageTime']),
     );
   }

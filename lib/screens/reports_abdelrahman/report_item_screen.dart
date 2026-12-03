@@ -7,7 +7,6 @@ import '../../core/localization/app_strings.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
-import '../../data/local/saved_account_manager.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../ui/widgets/app_card.dart';
@@ -88,8 +87,22 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
     final isArabic = context.read<AppSettingsManager>().isArabic;
     final repo = context.read<MafqoodRepository>();
-    final currentUser = context.read<AuthRepository>().currentUser ??
-        context.read<SavedAccountManager>().activeAccount;
+    final currentUser = context.read<AuthRepository>().currentUser;
+    if (currentUser == null) {
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'يجب تسجيل الدخول أولاً لإضافة بلاغ',
+              'Please sign in first to submit a report',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
 
     try {
       final existing = widget.existingReport;
@@ -110,8 +123,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       } else {
         final newReport = ReportItem(
           id: '',
-          userId: currentUser?.uid ?? 'user_abdelrahman',
-          userName: currentUser?.name ?? 'مستخدم مفقود',
+          userId: currentUser.uid,
+          userName: currentUser.name,
           type: _selectedType,
           category: _selectedCategory,
           title: _titleController.text.trim(),

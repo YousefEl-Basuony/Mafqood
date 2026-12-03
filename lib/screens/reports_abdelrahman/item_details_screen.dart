@@ -165,8 +165,9 @@ class ItemDetailsScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              report.userName.isEmpty
-                                  ? AppStrings.tr(isArabic, 'مستخدم مفقود', 'Mafqood User')
+                              (report.userName.trim().isEmpty ||
+                                      report.userName.trim() == 'مستخدم مفقود')
+                                  ? AppStrings.tr(isArabic, 'طالب السلاب', 'Student')
                                   : report.userName,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
@@ -204,6 +205,87 @@ class ItemDetailsScreen extends StatelessWidget {
                   if (isOwner) {
                     return Row(
                       children: [
+                        SizedBox(
+                          width: 50,
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  backgroundColor: isDark
+                                      ? AppColors.cardSurface
+                                      : AppColors.lightSurface,
+                                  title: Text(
+                                    AppStrings.tr(
+                                      isArabic,
+                                      'حذف البلاغ؟',
+                                      'Delete report?',
+                                    ),
+                                  ),
+                                  content: Text(
+                                    AppStrings.tr(
+                                      isArabic,
+                                      'سيتم حذف البلاغ وأي تطابقات ومحادثات مرتبطة به نهائياً.',
+                                      'This report and its linked matches and chats will be deleted.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: Text(
+                                        AppStrings.tr(
+                                          isArabic,
+                                          'إلغاء',
+                                          'Cancel',
+                                        ),
+                                      ),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, true),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            AppColors.deleteRoseTint,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: Text(
+                                        AppStrings.tr(
+                                          isArabic,
+                                          'حذف',
+                                          'Delete',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true && context.mounted) {
+                                await context
+                                    .read<MafqoodRepository>()
+                                    .deleteReport(report.id);
+                                if (context.mounted) Navigator.pop(context);
+                              }
+                            },
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              foregroundColor: AppColors.deleteRoseTint,
+                              side: BorderSide(
+                                color: AppColors.deleteRoseTint
+                                    .withValues(alpha: 0.6),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: SizedBox(
                             height: 52,
@@ -320,11 +402,13 @@ class ItemDetailsScreen extends StatelessWidget {
                           AppRoutes.safeChat,
                           arguments: {
                             'chatId': 'chat_${report.id}_$peerSuffix',
-                            'peerName': report.userName.isEmpty
-                                ? 'مستخدم مفقود'
+                            'peerName': (report.userName.trim().isEmpty ||
+                                    report.userName.trim() == 'مستخدم مفقود')
+                                ? ''
                                 : report.userName,
                             'peerUserId': report.userId,
                             'itemTitle': report.title,
+                            'reportId': report.id,
                           },
                         );
                       },

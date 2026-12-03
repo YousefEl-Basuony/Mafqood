@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:record/record.dart';
 
 import '../../core/localization/app_strings.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/chat_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
@@ -29,12 +30,14 @@ class SafeChatScreen extends StatefulWidget {
     required this.peerName,
     required this.peerUserId,
     required this.itemTitle,
+    this.reportId = '',
   });
 
   final String chatId;
   final String peerName;
   final String peerUserId;
   final String itemTitle;
+  final String reportId;
 
   @override
   State<SafeChatScreen> createState() => _SafeChatScreenState();
@@ -52,6 +55,34 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
   int _recordSeconds = 0;
   Timer? _recordTimer;
   String? _recordingPath;
+  String? _lastMarkedUnreadId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final uid = context.read<AuthRepository>().currentUser?.uid ?? '';
+      if (uid.isNotEmpty) {
+        context.read<MafqoodRepository>().markChatAsRead(widget.chatId, uid);
+      }
+    });
+  }
+
+  void _scheduleMarkRead(List<ChatMessage> messages, String currentUid) {
+    if (currentUid.isEmpty) return;
+    final unread = messages
+        .where((m) => m.senderId != currentUid && !m.isRead)
+        .toList();
+    if (unread.isEmpty) return;
+    final newestId = unread.last.id;
+    if (_lastMarkedUnreadId == newestId) return;
+    _lastMarkedUnreadId = newestId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<MafqoodRepository>().markChatAsRead(widget.chatId, currentUid);
+    });
+  }
 
   @override
   void dispose() {
@@ -97,6 +128,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
         receiverUserId: widget.peerUserId,
         receiverName: widget.peerName,
         itemTitle: widget.itemTitle,
+        reportId: widget.reportId,
       );
       _scrollToBottom();
     } catch (e) {
@@ -448,6 +480,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
         receiverUserId: widget.peerUserId,
         receiverName: widget.peerName,
         itemTitle: widget.itemTitle,
+        reportId: widget.reportId,
       );
       _scrollToBottom();
     } catch (e) {
@@ -471,6 +504,104 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
       );
+    }
+  }
+
+  Future<void> _confirmDeleteMessage(
+    ChatMessage msg,
+    bool isArabic,
+    bool isDark,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor:
+            isDark ? AppColors.cardSurface : AppColors.lightSurface,
+        title: Text(
+          AppStrings.tr(isArabic, 'حذف الرسالة؟', 'Delete message?'),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color:
+                isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary,
+          ),
+        ),
+        content: Text(
+          AppStrings.tr(
+            isArabic,
+            'سيتم حذف هذه الرسالة من المحادثة.',
+            'This message will be removed from the chat.',
+          ),
+          style: TextStyle(
+            color:
+                isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppStrings.tr(isArabic, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.deleteRoseTint,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(AppStrings.tr(isArabic, 'حذف', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await context
+          .read<MafqoodRepository>()
+          .deleteMessage(widget.chatId, msg.id);
+    }
+  }
+
+  Future<void> _confirmClearMessages(bool isArabic, bool isDark) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor:
+            isDark ? AppColors.cardSurface : AppColors.lightSurface,
+        title: Text(
+          AppStrings.tr(isArabic, 'حذف جميع الرسائل؟', 'Delete all messages?'),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color:
+                isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary,
+          ),
+        ),
+        content: Text(
+          AppStrings.tr(
+            isArabic,
+            'سيتم مسح جميع الرسائل في هذه المحادثة.',
+            'All messages in this conversation will be deleted.',
+          ),
+          style: TextStyle(
+            color:
+                isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppStrings.tr(isArabic, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.deleteRoseTint,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(AppStrings.tr(isArabic, 'حذف الكل', 'Clear All')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await context.read<MafqoodRepository>().clearChatMessages(widget.chatId);
     }
   }
 
@@ -558,69 +689,153 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 0,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: accentColor, width: 1.5),
-              ),
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: surfaceColor,
-                child: Text(
-                  widget.peerName.isNotEmpty ? widget.peerName[0] : 'م',
-                  style: TextStyle(
-                    color: accentColor,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
+        actions: [
+          IconButton(
+            tooltip: AppStrings.tr(isArabic, 'حذف الرسائل', 'Clear Messages'),
+            onPressed: () => _confirmClearMessages(isArabic, isDark),
+            icon: Icon(
+              Icons.delete_sweep_outlined,
+              color: mutedColor,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.peerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: headingColor,
+          ),
+        ],
+        title: StreamBuilder<List<AppUser>>(
+          stream: repo.watchUsers(),
+          builder: (context, userSnap) {
+            final users = userSnap.data ?? const <AppUser>[];
+            AppUser? peerUser;
+            if (widget.peerUserId.isNotEmpty) {
+              for (final u in users) {
+                if (u.uid == widget.peerUserId) {
+                  peerUser = u;
+                  break;
+                }
+              }
+            }
+            final liveName = (peerUser?.name ?? '').trim();
+            final fallbackArg = (widget.peerName.trim().isNotEmpty &&
+                    widget.peerName.trim() != 'مستخدم مفقود')
+                ? widget.peerName.trim()
+                : AppStrings.tr(isArabic, 'طالب السلاب', 'Student');
+            final displayPeerName =
+                (liveName.isNotEmpty && liveName != 'مستخدم مفقود')
+                    ? liveName
+                    : fallbackArg;
+
+            final isPeerOnline = peerUser != null &&
+                peerUser.isOnline &&
+                (peerUser.lastSeen == null ||
+                    DateTime.now()
+                            .difference(peerUser.lastSeen!)
+                            .inMinutes
+                            .abs() <=
+                        10);
+            final statusText = AppStrings.formatLastSeen(
+              peerUser?.lastSeen,
+              peerUser?.isOnline ?? false,
+              isArabic,
+            );
+            final peerAvatar = peerUser?.avatarUrl;
+
+            return Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: accentColor, width: 1.5),
+                  ),
+                  child: ClipOval(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      color: surfaceColor,
+                      child: peerAvatar != null && peerAvatar.isNotEmpty
+                          ? MafqoodNetworkImage(
+                              source: peerAvatar,
+                              fit: BoxFit.cover,
+                              fallback: Center(
+                                child: Text(
+                                  displayPeerName.isNotEmpty
+                                      ? displayPeerName.characters.first
+                                          .toUpperCase()
+                                      : 'S',
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Center(
+                              child: Text(
+                                displayPeerName.isNotEmpty
+                                    ? displayPeerName.characters.first
+                                        .toUpperCase()
+                                    : 'S',
+                                style: TextStyle(
+                                  color: accentColor,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
-                  Row(
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppColors.foundEmeraldTint,
-                          shape: BoxShape.circle,
+                      Text(
+                        displayPeerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: headingColor,
                         ),
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        AppStrings.tr(isArabic, 'متصل الآن', 'Online'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? AppColors.foundEmeraldText
-                              : AppColors.foundEmeraldTint,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: isPeerOnline
+                                  ? AppColors.foundEmeraldTint
+                                  : mutedColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              statusText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isPeerOnline
+                                    ? (isDark
+                                        ? AppColors.foundEmeraldText
+                                        : AppColors.foundEmeraldTint)
+                                    : mutedColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
       body: MafqoodScreenBackdrop(
@@ -682,6 +897,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                     );
                   }
                   final messages = snapshot.data ?? [];
+                  _scheduleMarkRead(messages, currentUid);
                   if (messages.isEmpty) {
                     return _EmptyChatIllustration(
                       isArabic: isArabic,
@@ -715,16 +931,19 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                           alignment: isMe
                               ? AlignmentDirectional.centerEnd
                               : AlignmentDirectional.centerStart,
-                          child: Container(
-                            constraints: BoxConstraints(
-                              maxWidth:
-                                  MediaQuery.of(context).size.width * 0.76,
-                            ),
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
+                          child: GestureDetector(
+                            onLongPress: () =>
+                                _confirmDeleteMessage(msg, isArabic, isDark),
+                            child: Container(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.of(context).size.width * 0.76,
+                              ),
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
                             decoration: BoxDecoration(
                               gradient: isMe
                                   ? const LinearGradient(
@@ -811,7 +1030,10 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      '${msg.timestamp.hour.toString().padLeft(2, '0')}:${msg.timestamp.minute.toString().padLeft(2, '0')}',
+                                      AppStrings.formatTime12h(
+                                        msg.timestamp,
+                                        isArabic,
+                                      ),
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: isMe
@@ -822,16 +1044,35 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
                                     if (isMe) ...[
                                       const SizedBox(width: 4),
                                       Icon(
-                                        Icons.done_all_rounded,
-                                        size: 13,
-                                        color:
-                                            Colors.white.withValues(alpha: 0.9),
+                                        msg.isRead
+                                            ? Icons.done_all_rounded
+                                            : Icons.done_rounded,
+                                        size: 14,
+                                        color: msg.isRead
+                                            ? const Color(0xFFBAE6FD)
+                                            : Colors.white
+                                                .withValues(alpha: 0.72),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      GestureDetector(
+                                        onTap: () => _confirmDeleteMessage(
+                                          msg,
+                                          isArabic,
+                                          isDark,
+                                        ),
+                                        child: Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 13,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.70),
+                                        ),
                                       ),
                                     ],
                                   ],
                                 ),
                               ],
                             ),
+                          ),
                           ),
                         ),
                       );

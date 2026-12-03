@@ -78,27 +78,31 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 }).toList();
 
                 if (filteredReports.isEmpty) {
-                  return _buildEmptyState(context, isArabic);
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 84),
-                  itemCount: filteredReports.length,
-                  itemBuilder: (context, index) {
-                    final report = filteredReports[index];
-                    final delay = (index * 55).clamp(0, 260);
-                    return TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.0, end: 1.0),
-                      duration: Duration(milliseconds: 260 + delay),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, val, child) => Opacity(
-                        opacity: val,
-                        child: Transform.translate(
-                          offset: Offset(0, 14 * (1 - val)),
-                          child: child,
+                  return RefreshIndicator(
+                    color: AppColors.brandTeal,
+                    onRefresh: () => repository.refreshData(),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: constraints.maxHeight,
+                          child: _buildEmptyState(context, isArabic),
                         ),
                       ),
-                      child: _FeedReportCard(
+                    ),
+                  );
+                }
+
+                return RefreshIndicator(
+                  color: AppColors.brandTeal,
+                  onRefresh: () => repository.refreshData(),
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 84),
+                    itemCount: filteredReports.length,
+                    itemBuilder: (context, index) {
+                      final report = filteredReports[index];
+                      return _FeedReportCard(
                         report: report,
                         isArabic: isArabic,
                         onTap: () => Navigator.pushNamed(
@@ -106,9 +110,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           AppRoutes.itemDetails,
                           arguments: report,
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 );
               },
             ),
@@ -139,27 +143,34 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'مفقود',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: isDark
-                          ? AppColors.mintHighlight
-                          : AppColors.brandCyanTeal,
-                      fontWeight: FontWeight.w800,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'مفقود',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: isDark
+                            ? AppColors.mintHighlight
+                            : AppColors.brandCyanTeal,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  Text(
-                    ' | Mafqood',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    Text(
+                      ' • Mafqood',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Text(
                 'AI Lost & Found Finder',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: isDark
                       ? AppColors.textLightMuted
@@ -170,6 +181,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             ],
           ),
         ),
+        const SizedBox(width: 8),
         _ThemeModeSwitchButton(
           isDark: isDark,
           onTap: () =>

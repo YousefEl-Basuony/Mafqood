@@ -20,6 +20,19 @@ class MafqoodNetworkImage extends StatelessWidget {
   final BoxFit fit;
   final Widget fallback;
 
+  static final Map<String, Uint8List> _decodedCache = <String, Uint8List>{};
+
+  static Uint8List _decodeCached(String src, int commaIdx) {
+    final hit = _decodedCache[src];
+    if (hit != null) return hit;
+    final bytes = base64Decode(src.substring(commaIdx + 1));
+    if (_decodedCache.length >= 40) {
+      _decodedCache.remove(_decodedCache.keys.first);
+    }
+    _decodedCache[src] = bytes;
+    return bytes;
+  }
+
   @override
   Widget build(BuildContext context) {
     final src = source?.trim() ?? '';
@@ -29,12 +42,13 @@ class MafqoodNetworkImage extends StatelessWidget {
       final commaIdx = src.indexOf(',');
       if (commaIdx > 0) {
         try {
-          final Uint8List bytes = base64Decode(src.substring(commaIdx + 1));
+          final bytes = _decodeCached(src, commaIdx);
           return Image.memory(
             bytes,
             width: width,
             height: height,
             fit: fit,
+            gaplessPlayback: true,
             errorBuilder: (_, _, _) => fallback,
           );
         } catch (_) {

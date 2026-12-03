@@ -44,6 +44,58 @@ class NotificationsScreen extends StatelessWidget {
             color: headingColor,
           ),
         ),
+        actions: [
+          if (uid.isNotEmpty)
+            IconButton(
+              tooltip: AppStrings.tr(isArabic, 'حذف الكل', 'Clear All'),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    backgroundColor: isDark
+                        ? AppColors.cardSurface
+                        : AppColors.lightSurface,
+                    title: Text(
+                      AppStrings.tr(
+                        isArabic,
+                        'حذف جميع الإشعارات؟',
+                        'Clear all notifications?',
+                      ),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: headingColor,
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(
+                          AppStrings.tr(isArabic, 'إلغاء', 'Cancel'),
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.deleteRoseTint,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: Text(
+                          AppStrings.tr(isArabic, 'حذف الكل', 'Clear All'),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true && context.mounted) {
+                  await repo.clearNotifications(uid);
+                }
+              },
+              icon: Icon(
+                Icons.delete_sweep_outlined,
+                color: mutedColor,
+              ),
+            ),
+        ],
       ),
       body: MafqoodScreenBackdrop(
         child: StreamBuilder<List<AppNotification>>(
@@ -291,21 +343,43 @@ class _NotificationRow extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (!n.isRead)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.only(top: 2),
-                    decoration: BoxDecoration(
-                      color: n.type == NotificationType.reportApproved
-                          ? AppColors.foundEmeraldTint
-                          : AppColors.brandTeal,
-                      shape: BoxShape.circle,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!n.isRead)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsetsDirectional.only(end: 6),
+                        decoration: BoxDecoration(
+                          color: n.type == NotificationType.reportApproved
+                              ? AppColors.foundEmeraldTint
+                              : AppColors.brandTeal,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    InkWell(
+                      onTap: () {
+                        final uid =
+                            context.read<AuthRepository>().currentUser?.uid ??
+                                '';
+                        repo.deleteNotification(n.id, uid);
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: isDark
+                              ? AppColors.deleteRoseText
+                              : AppColors.deleteRoseTint,
+                        ),
+                      ),
                     ),
-                  )
-                else
-                  const SizedBox(height: 8),
-                const SizedBox(height: 14),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 Text(
                   _relativeTime(n.createdAt),
                   style: TextStyle(

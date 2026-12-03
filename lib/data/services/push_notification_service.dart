@@ -198,8 +198,7 @@ class PushNotificationService {
 
     _firestoreNotifSub = FirebaseFirestore.instance
         .collection('notifications')
-        .orderBy('createdAt', descending: true)
-        .limit(15)
+        .where('userId', whereIn: [_activeUid!, 'all'])
         .snapshots()
         .listen(
       (snap) {
@@ -209,9 +208,7 @@ class PushNotificationService {
           final data = change.doc.data();
           if (data == null) continue;
           final notif = AppNotification.fromMap(data, docId: change.doc.id);
-          final isTarget =
-              notif.userId == _activeUid || notif.userId == 'all';
-          if (!isTarget || notif.isRead) continue;
+          if (notif.isRead || notif.dismissedBy.contains(_activeUid)) continue;
           // Avoid replaying historical alerts created before app startup.
           if (notif.createdAt.isBefore(_sessionStartedAt)) continue;
 

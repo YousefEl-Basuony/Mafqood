@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_strings.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/chat_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 import 'widgets/smart_ui_kit.dart';
 
 /// Displays all active in-app chats for the currently signed-in user.
@@ -158,136 +160,268 @@ class ChatsInboxScreen extends StatelessWidget {
                     );
                   }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                    itemCount: threads.length,
-                    itemBuilder: (context, index) {
-                      final thread = threads[index];
-                      final peerName = thread.peerNameFor(
-                        currentUid,
-                        fallback: AppStrings.tr(
-                          isArabic,
-                          'مستخدم مفقود',
-                          'Mafqood User',
-                        ),
-                      );
-                      final peerId = thread.peerIdFor(currentUid) ?? '';
-                      final itemTitle = thread.itemTitle.isNotEmpty
-                          ? thread.itemTitle
-                          : AppStrings.tr(isArabic, 'بلاغ مفقود', 'Report');
-                      final dt = thread.lastMessageTime;
-                      final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-                      final minStr = dt.minute.toString().padLeft(2, '0');
-                      final period = dt.hour >= 12
-                          ? (isArabic ? 'م' : 'PM')
-                          : (isArabic ? 'ص' : 'AM');
-                      final timeStr = '$hour12:$minStr $period';
+                  return StreamBuilder<List<AppUser>>(
+                    stream: repo.watchUsers(),
+                    builder: (context, usersSnap) {
+                      final usersById = <String, AppUser>{
+                        for (final u in (usersSnap.data ?? const <AppUser>[]))
+                          u.uid: u,
+                      };
 
-                      return SmoothListEntry(
-                        index: index,
-                        child: MafqoodSurfaceCard(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          onTap: () {
-                            Navigator.of(context).pushNamed(
-                              AppRoutes.safeChat,
-                              arguments: {
-                                'chatId': thread.id,
-                                'peerName': peerName,
-                                'peerUserId': peerId,
-                                'itemTitle': itemTitle,
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                        itemCount: threads.length,
+                        itemBuilder: (context, index) {
+                          final thread = threads[index];
+                          final peerId = thread.peerIdFor(currentUid) ?? '';
+                          final peerUser = usersById[peerId];
+                          final liveUserName = (peerUser?.name ?? '').trim();
+                          final rawPeerName = (liveUserName.isNotEmpty &&
+                                  liveUserName != 'مستخدم مفقود')
+                              ? liveUserName
+                              : thread.peerNameFor(
+                                  currentUid,
+                                  fallback: AppStrings.tr(
+                                    isArabic,
+                                    'طالب السلاب',
+                                    'Student',
+                                  ),
+                                );
+                          final peerName = rawPeerName;
+                          final peerAvatar = peerUser?.avatarUrl;
+                          final isPeerOnline = peerUser != null &&
+                              peerUser.isOnline &&
+                              (peerUser.lastSeen == null ||
+                                  DateTime.now()
+                                          .difference(peerUser.lastSeen!)
+                                          .inMinutes
+                                          .abs() <=
+                                      10);
+                          final unreadCount = thread.unreadCountFor(currentUid);
+                          final hasUnread = unreadCount > 0;
+                          final itemTitle = thread.itemTitle.isNotEmpty
+                              ? thread.itemTitle
+                              : AppStrings.tr(isArabic, 'بلاغ مفقود', 'Report');
+                          final timeStr = AppStrings.formatTime12h(
+                            thread.lastMessageTime,
+                            isArabic,
+                          );
+
+                          return SmoothListEntry(
+                            index: index,
+                            child: MafqoodSurfaceCard(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              borderColor: hasUnread
+                                  ? AppColors.brandTeal.withValues(alpha: 0.55)
+                                  : null,
+                              onTap: () {
+                                repo.markChatAsRead(thread.id, currentUid);
+                                Navigator.of(context).pushNamed(
+                                  AppRoutes.safeChat,
+                                  arguments: {
+                                    'chatId': thread.id,
+                                    'peerName': peerName,
+                                    'peerUserId': peerId,
+                                    'itemTitle': itemTitle,
+                                  },
+                                );
                               },
-                            );
-                          },
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: AppColors.tealTextIcon
-                                      .withValues(alpha: 0.14),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.tealTextIcon
-                                        .withValues(alpha: 0.35),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    peerName.isNotEmpty
-                                        ? peerName.characters.first.toUpperCase()
-                                        : '?',
-                                    style: const TextStyle(
-                                      color: AppColors.tealTextIcon,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            peerName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: headingColor,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 15,
+                              child: Row(
+                                children: [
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      ClipOval(
+                                        child: Container(
+                                          width: 48,
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.tealTextIcon
+                                                .withValues(alpha: 0.14),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: AppColors.tealTextIcon
+                                                  .withValues(alpha: 0.35),
+                                            ),
+                                          ),
+                                          child: peerAvatar != null &&
+                                                  peerAvatar.isNotEmpty
+                                              ? MafqoodNetworkImage(
+                                                  source: peerAvatar,
+                                                  fit: BoxFit.cover,
+                                                  fallback: Center(
+                                                    child: Text(
+                                                      peerName.isNotEmpty
+                                                          ? peerName
+                                                              .characters.first
+                                                              .toUpperCase()
+                                                          : '?',
+                                                      style: const TextStyle(
+                                                        color: AppColors
+                                                            .tealTextIcon,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontSize: 18,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                              : Center(
+                                                  child: Text(
+                                                    peerName.isNotEmpty
+                                                        ? peerName
+                                                            .characters.first
+                                                            .toUpperCase()
+                                                        : '?',
+                                                    style: const TextStyle(
+                                                      color: AppColors
+                                                          .tealTextIcon,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 18,
+                                                    ),
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                      if (isPeerOnline)
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: Container(
+                                            width: 12,
+                                            height: 12,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.foundEmeraldTint,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppColors.cardSurface
+                                                    : AppColors.lightSurface,
+                                                width: 2,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          timeStr,
-                                          style: TextStyle(
-                                            color: mutedColor,
-                                            fontSize: 11.5,
+                                      if (hasUnread)
+                                        Positioned(
+                                          top: -1,
+                                          right: -1,
+                                          child: Container(
+                                            width: 13,
+                                            height: 13,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.brandTeal,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppColors.cardSurface
+                                                    : AppColors.lightSurface,
+                                                width: 2,
+                                              ),
+                                            ),
                                           ),
                                         ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                peerName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: headingColor,
+                                                  fontWeight: hasUnread
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w700,
+                                                  fontSize: 15,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              timeStr,
+                                              style: TextStyle(
+                                                color: hasUnread
+                                                    ? accentIconColor
+                                                    : mutedColor,
+                                                fontWeight: hasUnread
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          itemTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: accentIconColor,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        if (thread.lastMessage.isNotEmpty) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            thread.lastMessage,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: hasUnread
+                                                  ? headingColor
+                                                  : bodyLabelColor,
+                                              fontWeight: hasUnread
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w400,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      itemTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: accentIconColor,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (hasUnread)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
                                       ),
-                                    ),
-                                    if (thread.lastMessage.isNotEmpty) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        thread.lastMessage,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: bodyLabelColor,
-                                          fontSize: 13,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.brandTeal,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        unreadCount > 99 ? '99+' : '$unreadCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                                    ],
-                                  ],
-                                ),
+                                    )
+                                  else
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: mutedColor,
+                                    ),
+                                ],
                               ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: mutedColor,
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
+                          );
+                        },
                       );
                     },
                   );

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../core/localization/app_strings.dart';
 import '../core/models/report_item.dart';
 import '../core/theme/app_colors.dart';
 import '../data/local/app_settings_manager.dart';
+import '../data/local/saved_account_manager.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/mafqood_repository.dart';
 import '../navigation/app_routes.dart';
@@ -13,9 +15,115 @@ import '../ui/widgets/app_screen_container.dart';
 import '../ui/widgets/mafqood_network_image.dart';
 
 /// Production-grade, adaptive profile screen connected to [AuthRepository]
-/// and [MafqoodRepository], with quick access to Admin Dashboard & Settings.
-class MyProfileScreen extends StatelessWidget {
+/// and [MafqoodRepository], with profile avatar upload and quick Admin access.
+class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
+
+  @override
+  State<MyProfileScreen> createState() => _MyProfileScreenState();
+}
+
+class _MyProfileScreenState extends State<MyProfileScreen> {
+  final ImagePicker _picker = ImagePicker();
+  bool _uploadingAvatar = false;
+
+  Future<void> _pickAndUploadAvatar(bool isArabic, bool isDark) async {
+    if (_uploadingAvatar) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: isDark ? AppColors.cardSurface : AppColors.lightSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  color: AppColors.tealTextIcon,
+                ),
+                title: Text(
+                  AppStrings.tr(isArabic, 'اختيار صورة من المعرض', 'From Gallery'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.textLightHeading
+                        : AppColors.textDarkPrimary,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: AppColors.tealTextIcon,
+                ),
+                title: Text(
+                  AppStrings.tr(isArabic, 'التقاط بالكاميرا', 'Take Photo'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.textLightHeading
+                        : AppColors.textDarkPrimary,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final picked = await _picker.pickImage(
+      source: source,
+      imageQuality: 45,
+      maxWidth: 420,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _uploadingAvatar = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final auth = context.read<AuthRepository>();
+      final repo = context.read<MafqoodRepository>();
+      final saved = context.read<SavedAccountManager>();
+      final uid = auth.currentUser?.uid ?? 'user';
+      final url = await repo.uploadImage(bytes, 'avatars/$uid.jpg');
+      final updatedUser = await auth.updateProfileAvatar(url);
+      await saved.saveAccount(updatedUser);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.brandTeal,
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تم تحديث صورة البروفايل بنجاح!',
+              'Profile photo updated!',
+            ),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
 
   void _logout(BuildContext context) async {
     await context.read<AuthRepository>().signOut();
@@ -107,24 +215,83 @@ class MyProfileScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.brandTeal,
-                                width: 1.8,
-                              ),
-                            ),
-                            child: CircleAvatar(
-                              radius: 30,
-                              backgroundColor:
-                                  AppColors.brandTeal.withValues(alpha: 0.16),
-                              child: const Icon(
-                                Icons.person_rounded,
-                                size: 32,
-                                color: AppColors.tealTextIcon,
-                              ),
+                          GestureDetector(
+                            onTap: () => _pickAndUploadAvatar(isArabic, isDark),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2.5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.brandTeal,
+                                      width: 1.8,
+                                    ),
+                                  ),
+                                  child: ClipOval(
+                                    child: Container(
+                                      width: 62,
+                                      height: 62,
+                                      color: AppColors.brandTeal
+                                          .withValues(alpha: 0.16),
+                                      child: _uploadingAvatar
+                                          ? const Center(
+                                              child: SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color:
+                                                      AppColors.tealTextIcon,
+                                                ),
+                                              ),
+                                            )
+                                          : (user?.avatarUrl != null &&
+                                                  user!.avatarUrl!.isNotEmpty)
+                                              ? MafqoodNetworkImage(
+                                                  source: user.avatarUrl!,
+                                                  fit: BoxFit.cover,
+                                                  fallback: const Icon(
+                                                    Icons.person_rounded,
+                                                    size: 32,
+                                                    color:
+                                                        AppColors.tealTextIcon,
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  Icons.person_rounded,
+                                                  size: 32,
+                                                  color: AppColors.tealTextIcon,
+                                                ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.brandTeal,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.cardSurface
+                                            : AppColors.lightSurface,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 13,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 14),

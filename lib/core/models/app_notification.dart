@@ -13,6 +13,7 @@ class AppNotification {
     required this.type,
     this.relatedId,
     this.isRead = false,
+    this.dismissedBy = const [],
     required this.createdAt,
   });
 
@@ -25,6 +26,7 @@ class AppNotification {
   final NotificationType type;
   final String? relatedId;
   final bool isRead;
+  final List<String> dismissedBy;
   final DateTime createdAt;
 
   String localizedTitle(bool isArabic) => isArabic ? title : titleEn;
@@ -44,6 +46,9 @@ class AppNotification {
       ),
       relatedId: map['relatedId'] as String?,
       isRead: (map['isRead'] as bool?) ?? false,
+      dismissedBy: List<String>.from(
+        (map['dismissedBy'] as List<dynamic>?) ?? const [],
+      ),
       createdAt: _parseDate(map['createdAt']),
     );
   }
@@ -59,6 +64,7 @@ class AppNotification {
       'type': type.name,
       'relatedId': relatedId,
       'isRead': isRead,
+      'dismissedBy': dismissedBy,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -73,6 +79,7 @@ class AppNotification {
     NotificationType? type,
     String? relatedId,
     bool? isRead,
+    List<String>? dismissedBy,
     DateTime? createdAt,
   }) {
     return AppNotification(
@@ -85,6 +92,7 @@ class AppNotification {
       type: type ?? this.type,
       relatedId: relatedId ?? this.relatedId,
       isRead: isRead ?? this.isRead,
+      dismissedBy: dismissedBy ?? this.dismissedBy,
       createdAt: createdAt ?? this.createdAt,
     );
   }
