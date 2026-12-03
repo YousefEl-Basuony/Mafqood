@@ -7,6 +7,8 @@ class ChatMessage {
     required this.senderName,
     required this.text,
     this.imageUrl,
+    this.audioUrl,
+    this.audioDurationSec,
     required this.timestamp,
     this.isRead = false,
   });
@@ -17,6 +19,8 @@ class ChatMessage {
   final String senderName;
   final String text;
   final String? imageUrl;
+  final String? audioUrl;
+  final int? audioDurationSec;
   final DateTime timestamp;
   final bool isRead;
 
@@ -28,6 +32,8 @@ class ChatMessage {
       senderName: (map['senderName'] as String?) ?? '',
       text: (map['text'] as String?) ?? '',
       imageUrl: map['imageUrl'] as String?,
+      audioUrl: map['audioUrl'] as String?,
+      audioDurationSec: (map['audioDurationSec'] as num?)?.toInt(),
       timestamp: _parseDate(map['timestamp']),
       isRead: (map['isRead'] as bool?) ?? false,
     );
@@ -41,6 +47,8 @@ class ChatMessage {
       'senderName': senderName,
       'text': text,
       'imageUrl': imageUrl,
+      'audioUrl': audioUrl,
+      'audioDurationSec': audioDurationSec,
       'timestamp': timestamp.toIso8601String(),
       'isRead': isRead,
     };
@@ -53,6 +61,8 @@ class ChatMessage {
     String? senderName,
     String? text,
     String? imageUrl,
+    String? audioUrl,
+    int? audioDurationSec,
     DateTime? timestamp,
     bool? isRead,
   }) {
@@ -63,6 +73,8 @@ class ChatMessage {
       senderName: senderName ?? this.senderName,
       text: text ?? this.text,
       imageUrl: imageUrl ?? this.imageUrl,
+      audioUrl: audioUrl ?? this.audioUrl,
+      audioDurationSec: audioDurationSec ?? this.audioDurationSec,
       timestamp: timestamp ?? this.timestamp,
       isRead: isRead ?? this.isRead,
     );

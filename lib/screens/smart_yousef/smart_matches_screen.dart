@@ -62,22 +62,29 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
     final repo = context.watch<MafqoodRepository>();
     final currentUid = context.watch<AuthRepository>().currentUser?.uid ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headingColor =
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final mutedColor =
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+    final accentIcon =
+        isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
 
     return Scaffold(
-      backgroundColor: AppColors.bgTop,
+      backgroundColor: isDark ? AppColors.bgTop : AppColors.lightBackground,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.textLightHeading,
+        foregroundColor: headingColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         title: Text(
           AppStrings.tr(isArabic, 'التطابقات', 'Matches'),
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightHeading,
+            color: headingColor,
           ),
         ),
         actions: [
@@ -85,26 +92,26 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
             tooltip: AppStrings.tr(isArabic, 'تحديث التطابقات', 'Scan Matches'),
             onPressed: _recomputing ? null : _recomputeMatches,
             icon: _recomputing
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.tealTextIcon,
+                      color: accentIcon,
                     ),
                   )
-                : const Icon(
+                : Icon(
                     Icons.sync_rounded,
-                    color: AppColors.tealTextIcon,
+                    color: accentIcon,
                   ),
           ),
           IconButton(
             tooltip: AppStrings.tr(isArabic, 'الإشعارات', 'Notifications'),
             onPressed: () =>
                 Navigator.of(context).pushNamed(AppRoutes.notifications),
-            icon: const Icon(
+            icon: Icon(
               Icons.notifications_outlined,
-              color: AppColors.tealTextIcon,
+              color: accentIcon,
             ),
           ),
         ],
@@ -118,9 +125,13 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                 height: 42,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: AppColors.elevatedContainer,
+                  color: isDark
+                      ? AppColors.elevatedContainer
+                      : AppColors.lightSurfaceVariant,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.darkBorder),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  ),
                 ),
                 child: Stack(
                   children: [
@@ -164,7 +175,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                   fontSize: 13,
                                   color: !_showConfirmedOnly
                                       ? AppColors.darkContrast
-                                      : AppColors.textLightMuted,
+                                      : mutedColor,
                                 ),
                               ),
                             ),
@@ -187,7 +198,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                   fontSize: 13,
                                   color: _showConfirmedOnly
                                       ? AppColors.darkContrast
-                                      : AppColors.textLightMuted,
+                                      : mutedColor,
                                 ),
                               ),
                             ),
@@ -366,12 +377,20 @@ class _MatchItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isConfirmed = match.status == MatchStatus.confirmed;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headingColor =
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final subLabelColor =
+        isDark ? AppColors.textLightLabel : AppColors.textDarkSecondary;
+    final mutedColor =
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+    final borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 12),
       borderColor: isConfirmed
           ? AppColors.foundEmeraldTint.withValues(alpha: 0.45)
-          : AppColors.darkBorder,
+          : borderCol,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -414,8 +433,8 @@ class _MatchItemCard extends StatelessWidget {
                       match.lostItemTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textLightHeading,
+                      style: TextStyle(
+                        color: headingColor,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
@@ -425,8 +444,8 @@ class _MatchItemCard extends StatelessWidget {
                       match.foundItemTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textLightLabel,
+                      style: TextStyle(
+                        color: subLabelColor,
                         fontSize: 12.5,
                       ),
                     ),
@@ -434,10 +453,12 @@ class _MatchItemCard extends StatelessWidget {
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_on_outlined,
                             size: 13,
-                            color: AppColors.tealTextIcon,
+                            color: isDark
+                                ? AppColors.tealTextIcon
+                                : AppColors.brandCyanTeal,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -445,8 +466,8 @@ class _MatchItemCard extends StatelessWidget {
                               location,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textLightMuted,
+                              style: TextStyle(
+                                color: mutedColor,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -479,8 +500,10 @@ class _MatchItemCard extends StatelessWidget {
                       ),
                       child: Text(
                         attr,
-                        style: const TextStyle(
-                          color: AppColors.matchBadgeText,
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.matchBadgeText
+                              : AppColors.brandCyanTeal,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -491,7 +514,7 @@ class _MatchItemCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.darkBorder),
+          Divider(height: 1, color: borderCol),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -543,7 +566,9 @@ class _MatchItemCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onMessage,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.tealTextIcon,
+                    foregroundColor: isDark
+                        ? AppColors.tealTextIcon
+                        : AppColors.brandCyanTeal,
                     side: const BorderSide(color: AppColors.brandTeal),
                     minimumSize: const Size(0, 42),
                     shape: RoundedRectangleBorder(

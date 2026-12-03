@@ -19,6 +19,7 @@ abstract class MafqoodRepository {
   Stream<List<ChatThread>> watchChats(String userId);
   Stream<List<ChatMessage>> watchMessages(String chatId);
   Stream<List<AppNotification>> watchNotifications(String userId);
+  Stream<List<AppNotification>> watchAdminNotifications();
   Stream<List<AppUser>> watchUsers();
 
   Future<ReportItem> createReport(ReportItem report);
@@ -42,6 +43,7 @@ abstract class MafqoodRepository {
     required String body,
   });
   Future<String> uploadImage(Uint8List bytes, String storagePath);
+  Future<String> uploadAudio(Uint8List bytes, String storagePath);
 }
 
 /// In-memory real-time repository with Smart Matching and instant notifications.
@@ -102,6 +104,16 @@ class FakeMafqoodRepository implements MafqoodRepository {
     yield* _notificationsController.stream.map(
       (_) => _filterNotifications(userId),
     );
+  }
+
+  @override
+  Stream<List<AppNotification>> watchAdminNotifications() async* {
+    List<AppNotification> filter() => _notifications
+        .where((n) => n.type == NotificationType.system)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    yield filter();
+    yield* _notificationsController.stream.map((_) => filter());
   }
 
   @override
@@ -295,9 +307,7 @@ class FakeMafqoodRepository implements MafqoodRepository {
           : (existing?.itemTitle ?? ''),
       participantIds: participants,
       participantNames: names,
-      lastMessage: message.imageUrl != null && message.text.isEmpty
-          ? 'صورة'
-          : message.text,
+      lastMessage: _chatSummaryText(message),
       lastMessageTime: message.timestamp,
     );
     _chatsController.add(_chats.values.toList());
@@ -310,12 +320,8 @@ class FakeMafqoodRepository implements MafqoodRepository {
           userId: receiverUserId,
           title: 'رسالة جديدة من ${message.senderName}',
           titleEn: 'New message from ${message.senderName}',
-          body: message.imageUrl != null && message.text.isEmpty
-              ? 'أرسل لك صورة'
-              : message.text,
-          bodyEn: message.imageUrl != null && message.text.isEmpty
-              ? 'Sent you a photo'
-              : message.text,
+          body: _chatSummaryText(message),
+          bodyEn: _chatSummaryTextEn(message),
           type: NotificationType.message,
           relatedId: message.chatId,
           createdAt: DateTime.now(),
@@ -358,6 +364,11 @@ class FakeMafqoodRepository implements MafqoodRepository {
   @override
   Future<String> uploadImage(Uint8List bytes, String storagePath) async {
     return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+  }
+
+  @override
+  Future<String> uploadAudio(Uint8List bytes, String storagePath) async {
+    return 'data:audio/mp4;base64,${base64Encode(bytes)}';
   }
 }
 
@@ -440,6 +451,21 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
       return snap.docs
           .map((doc) => AppNotification.fromMap(doc.data(), docId: doc.id))
           .where((n) => n.userId == userId || n.userId == 'all')
+          .toList();
+    });
+  }
+
+  @override
+  Stream<List<AppNotification>> watchAdminNotifications() {
+    return _firestore
+        .collection('notifications')
+        .orderBy('createdAt', descending: true)
+        .limit(40)
+        .snapshots()
+        .map((snap) {
+      return snap.docs
+          .map((doc) => AppNotification.fromMap(doc.data(), docId: doc.id))
+          .where((n) => n.type == NotificationType.system)
           .toList();
     });
   }
@@ -623,9 +649,7 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
       'id': message.chatId,
       'participantIds': FieldValue.arrayUnion(participants),
       'participantNames': names,
-      'lastMessage': message.imageUrl != null && message.text.isEmpty
-          ? 'صورة'
-          : message.text,
+      'lastMessage': _chatSummaryText(message),
       'lastMessageTime': message.timestamp.toIso8601String(),
     };
     if (itemTitle != null && itemTitle.isNotEmpty) {
@@ -646,12 +670,8 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
           userId: receiverUserId,
           title: 'رسالة جديدة من ${message.senderName}',
           titleEn: 'New message from ${message.senderName}',
-          body: message.imageUrl != null && message.text.isEmpty
-              ? 'أرسل لك صورة'
-              : message.text,
-          bodyEn: message.imageUrl != null && message.text.isEmpty
-              ? 'Sent you a photo'
-              : message.text,
+          body: _chatSummaryText(message),
+          bodyEn: _chatSummaryTextEn(message),
           type: NotificationType.message,
           relatedId: message.chatId,
           createdAt: DateTime.now(),
@@ -690,16 +710,47 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
   }
 
   @override
-  Future<String> uploadImage(Uint8List bytes, String storagePath) async {
+  Future<String> uploadImage(Uint8List bytes, String storagePath) =>
+      _uploadMedia(bytes, storagePath, 'image/jpeg');
+
+  @override
+  Future<String> uploadAudio(Uint8List bytes, String storagePath) =>
+      _uploadMedia(bytes, storagePath, 'audio/mp4');
+
+  Future<String> _uploadMedia(
+    Uint8List bytes,
+    String storagePath,
+    String contentType,
+  ) async {
     try {
       final ref = _storage.ref().child(storagePath);
-      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      await ref.putData(bytes, SettableMetadata(contentType: contentType));
       return await ref.getDownloadURL();
     } catch (_) {
       // Fallback to compressed base64 data URI if Storage bucket isn't enabled yet.
-      return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      return 'data:$contentType;base64,${base64Encode(bytes)}';
     }
   }
+}
+
+String _chatSummaryText(ChatMessage message) {
+  if (message.audioUrl != null && message.audioUrl!.isNotEmpty) {
+    return 'رسالة صوتية';
+  }
+  if (message.imageUrl != null && message.text.isEmpty) {
+    return 'أرسل لك صورة';
+  }
+  return message.text;
+}
+
+String _chatSummaryTextEn(ChatMessage message) {
+  if (message.audioUrl != null && message.audioUrl!.isNotEmpty) {
+    return 'Sent a voice message';
+  }
+  if (message.imageUrl != null && message.text.isEmpty) {
+    return 'Sent you a photo';
+  }
+  return message.text;
 }
 
 class _MatchEvaluation {

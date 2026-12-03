@@ -24,22 +24,31 @@ class ChatsInboxScreen extends StatelessWidget {
     final repo = context.watch<MafqoodRepository>();
     final currentUser = context.watch<AuthRepository>().currentUser;
     final currentUid = currentUser?.uid ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headingColor =
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final mutedColor =
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+    final bodyLabelColor =
+        isDark ? AppColors.textLightLabel : AppColors.textDarkSecondary;
+    final accentIconColor =
+        isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
 
     return Scaffold(
-      backgroundColor: AppColors.bgTop,
+      backgroundColor: isDark ? AppColors.bgTop : AppColors.lightBackground,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.textLightHeading,
+        foregroundColor: headingColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         title: Text(
           AppStrings.tr(isArabic, 'المحادثات', 'Chats'),
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightHeading,
+            color: headingColor,
           ),
         ),
         actions: [
@@ -47,9 +56,9 @@ class ChatsInboxScreen extends StatelessWidget {
             tooltip: AppStrings.tr(isArabic, 'الإشعارات', 'Notifications'),
             onPressed: () =>
                 Navigator.of(context).pushNamed(AppRoutes.notifications),
-            icon: const Icon(
+            icon: Icon(
               Icons.notifications_outlined,
-              color: AppColors.tealTextIcon,
+              color: accentIconColor,
             ),
           ),
         ],
@@ -64,10 +73,10 @@ class ChatsInboxScreen extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 40,
-                          color: AppColors.tealTextIcon,
+                          color: accentIconColor,
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -77,8 +86,8 @@ class ChatsInboxScreen extends StatelessWidget {
                             'Sign in to view your chats',
                           ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.textLightHeading,
+                          style: TextStyle(
+                            color: headingColor,
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
@@ -110,10 +119,10 @@ class ChatsInboxScreen extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.forum_outlined,
                                 size: 44,
-                                color: AppColors.textLightMuted,
+                                color: mutedColor,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -123,8 +132,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                   'No conversations yet',
                                 ),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.textLightHeading,
+                                style: TextStyle(
+                                  color: headingColor,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 16,
                                 ),
@@ -137,8 +146,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                   'Open any report and tap "Contact Safely" to start chatting.',
                                 ),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.textLightMuted,
+                                style: TextStyle(
+                                  color: mutedColor,
                                   fontSize: 13,
                                 ),
                               ),
@@ -228,8 +237,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                             peerName,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: AppColors.textLightHeading,
+                                            style: TextStyle(
+                                              color: headingColor,
                                               fontWeight: FontWeight.w700,
                                               fontSize: 15,
                                             ),
@@ -238,8 +247,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                         const SizedBox(width: 8),
                                         Text(
                                           timeStr,
-                                          style: const TextStyle(
-                                            color: AppColors.textLightMuted,
+                                          style: TextStyle(
+                                            color: mutedColor,
                                             fontSize: 11.5,
                                           ),
                                         ),
@@ -250,8 +259,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                       itemTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.tealTextIcon,
+                                      style: TextStyle(
+                                        color: accentIconColor,
                                         fontWeight: FontWeight.w600,
                                         fontSize: 12,
                                       ),
@@ -262,8 +271,8 @@ class ChatsInboxScreen extends StatelessWidget {
                                         thread.lastMessage,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.textLightLabel,
+                                        style: TextStyle(
+                                          color: bodyLabelColor,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -272,9 +281,9 @@ class ChatsInboxScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Icon(
+                              Icon(
                                 Icons.chevron_right_rounded,
-                                color: AppColors.textLightMuted,
+                                color: mutedColor,
                               ),
                             ],
                           ),

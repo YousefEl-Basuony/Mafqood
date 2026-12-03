@@ -53,8 +53,11 @@ class _MafqoodSurfaceCardState extends State<MafqoodSurfaceCard> {
 
   @override
   Widget build(BuildContext context) {
-    final baseBg = widget.backgroundColor ?? AppColors.cardSurface;
-    final border = widget.borderColor ?? AppColors.darkBorder;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseBg = widget.backgroundColor ??
+        (isDark ? AppColors.cardSurface : AppColors.lightSurface);
+    final border = widget.borderColor ??
+        (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
     return AnimatedScale(
       scale: _pressed ? 0.98 : 1.0,
@@ -68,7 +71,7 @@ class _MafqoodSurfaceCardState extends State<MafqoodSurfaceCard> {
           border: Border.all(color: border, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
+              color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -113,6 +116,7 @@ class MatchScoreBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: percentage / 100.0),
       duration: const Duration(milliseconds: 650),
@@ -125,12 +129,15 @@ class MatchScoreBadge extends StatelessWidget {
             painter: _CleanRingPainter(
               progress: progress,
               color: AppColors.matchBadgeTint,
+              trackColor: isDark ? AppColors.darkBorder : AppColors.lightBorder,
             ),
             child: Center(
               child: Text(
                 '${(progress * 100).round()}%',
-                style: const TextStyle(
-                  color: AppColors.matchBadgeText,
+                style: TextStyle(
+                  color: isDark
+                      ? AppColors.matchBadgeText
+                      : AppColors.brandCyanTeal,
                   fontWeight: FontWeight.w800,
                   fontSize: 12.5,
                 ),
@@ -144,10 +151,15 @@ class MatchScoreBadge extends StatelessWidget {
 }
 
 class _CleanRingPainter extends CustomPainter {
-  _CleanRingPainter({required this.progress, required this.color});
+  _CleanRingPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+  });
 
   final double progress;
   final Color color;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -155,7 +167,7 @@ class _CleanRingPainter extends CustomPainter {
     final radius = (size.width / 2) - 3.5;
 
     final track = Paint()
-      ..color = AppColors.darkBorder
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
 
