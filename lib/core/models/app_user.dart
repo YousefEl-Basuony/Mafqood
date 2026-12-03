@@ -8,6 +8,8 @@ class AppUser {
     this.department = '',
     this.role = 'user',
     this.avatarUrl,
+    this.isOnline = false,
+    this.lastSeen,
     required this.createdAt,
   });
 
@@ -18,6 +20,8 @@ class AppUser {
   final String department;
   final String role; // 'user' or 'admin'
   final String? avatarUrl;
+  final bool isOnline;
+  final DateTime? lastSeen;
   final DateTime createdAt;
 
   bool get isAdmin => role == 'admin';
@@ -31,6 +35,8 @@ class AppUser {
       department: (map['department'] as String?) ?? '',
       role: (map['role'] as String?) ?? 'user',
       avatarUrl: map['avatarUrl'] as String?,
+      isOnline: (map['isOnline'] as bool?) ?? false,
+      lastSeen: _parseNullableDate(map['lastSeen']),
       createdAt: _parseDate(map['createdAt']),
     );
   }
@@ -44,6 +50,8 @@ class AppUser {
       'department': department,
       'role': role,
       'avatarUrl': avatarUrl,
+      'isOnline': isOnline,
+      if (lastSeen != null) 'lastSeen': lastSeen!.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -56,6 +64,8 @@ class AppUser {
     String? department,
     String? role,
     String? avatarUrl,
+    bool? isOnline,
+    DateTime? lastSeen,
     DateTime? createdAt,
   }) {
     return AppUser(
@@ -66,6 +76,8 @@ class AppUser {
       department: department ?? this.department,
       role: role ?? this.role,
       avatarUrl: avatarUrl ?? this.avatarUrl,
+      isOnline: isOnline ?? this.isOnline,
+      lastSeen: lastSeen ?? this.lastSeen,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -74,5 +86,12 @@ class AppUser {
     if (value is DateTime) return value;
     if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
     return DateTime.now();
+  }
+
+  static DateTime? _parseNullableDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+    return null;
   }
 }

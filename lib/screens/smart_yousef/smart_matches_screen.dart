@@ -27,6 +27,16 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
   bool _showConfirmedOnly = false;
   bool _recomputing = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MafqoodRepository>().recomputeMatches().catchError((_) {});
+      }
+    });
+  }
+
   Future<void> _recomputeMatches() async {
     if (_recomputing) return;
     setState(() => _recomputing = true);
@@ -221,12 +231,26 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                   return StreamBuilder<List<MatchResult>>(
                     stream: repo.watchMatches(),
                     builder: (context, matchSnap) {
-                      final allMatches = matchSnap.data ?? [];
+                      final hasReportsSnapshot = reportSnap.hasData;
+                      final activeMatches = (matchSnap.data ?? []).where((m) {
+                        if (!hasReportsSnapshot) return true;
+                        final lost = reportsById[m.lostReportId];
+                        final found = reportsById[m.foundReportId];
+                        if (lost == null || found == null) return false;
+                        if (!lost.isApproved || !found.isApproved) return false;
+                        if (lost.status == ReportStatus.found ||
+                            found.status == ReportStatus.found ||
+                            lost.status == ReportStatus.rejected ||
+                            found.status == ReportStatus.rejected) {
+                          return false;
+                        }
+                        return true;
+                      }).toList();
                       final filtered = _showConfirmedOnly
-                          ? allMatches
+                          ? activeMatches
                               .where((m) => m.status == MatchStatus.confirmed)
                               .toList()
-                          : allMatches;
+                          : activeMatches;
 
                       if (filtered.isEmpty) {
                         return Center(
@@ -293,11 +317,15 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                           final peerId = match.lostUserId == currentUid
                               ? match.foundUserId
                               : match.lostUserId;
-                          final peerName = match.lostUserId == currentUid
-                              ? (foundReport?.userName ??
-                                  AppStrings.tr(isArabic, 'الواجد', 'Finder'))
-                              : (lostReport?.userName ??
-                                  AppStrings.tr(isArabic, 'المالك', 'Owner'));
+                          final rawName = match.lostUserId == currentUid
+                              ? (foundReport?.userName ?? '')
+                              : (lostReport?.userName ?? '');
+                          final peerName = (rawName.trim().isNotEmpty &&
+                                  rawName.trim() != 'مستخدم مفقود')
+                              ? rawName.trim()
+                              : (match.lostUserId == currentUid
+                                  ? AppStrings.tr(isArabic, 'الواجد', 'Finder')
+                                  : AppStrings.tr(isArabic, 'المالك', 'Owner'));
 
                           return SmoothListEntry(
                             index: index,

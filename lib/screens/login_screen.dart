@@ -54,17 +54,29 @@ class _LoginScreenState extends State<LoginScreen>
     if (_loading) return;
     final email = _emailController.text.trim();
     final password = _passwordController.text;
+    if (email.isEmpty || !email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يرجى إدخال البريد الإلكتروني بشكل صحيح للمتابعة'),
+        ),
+      );
+      return;
+    }
+    if (password.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يرجى إدخال كلمة المرور للمتابعة'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _loading = true);
     try {
       final auth = context.read<AuthRepository>();
       final saved = context.read<SavedAccountManager>();
-      if (email.isNotEmpty) {
-        final user = await auth.signInWithEmail(
-          email,
-          password.isEmpty ? '123456' : password,
-        );
-        await saved.saveAccount(user);
-      }
+      final user = await auth.signInWithEmail(email, password);
+      await saved.saveAccount(user);
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(AppRoutes.mainShell);
     } catch (e) {
@@ -79,6 +91,39 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _navigateToRegister() {
     Navigator.of(context).pushNamed(AppRoutes.register);
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final sentEmail = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _ForgotPasswordDialog(
+        initialEmail: _emailController.text.trim(),
+        inputDecorationBuilder: _darkInputDecoration,
+      ),
+    );
+
+    if (sentEmail == null || sentEmail.isEmpty || !mounted) return;
+    try {
+      await context.read<AuthRepository>().sendPasswordResetEmail(sentEmail);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.brandTeal,
+          content: Text(
+            'تم إرسال رابط إعادة تعيين كلمة المرور لبريدك الإلكتروني',
+            style: TextStyle(
+              color: AppColors.darkContrast,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -273,7 +318,29 @@ class _LoginScreenState extends State<LoginScreen>
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 22),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton(
+                                  onPressed:
+                                      _loading ? null : _showForgotPasswordDialog,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.tealTextIcon,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'نسيت كلمة المرور؟',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
                               AnimatedScale(
                                 scale: _btnPressed ? 0.97 : 1.0,
                                 duration: const Duration(milliseconds: 110),
@@ -394,6 +461,81 @@ class _LoginScreenState extends State<LoginScreen>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({
+    required this.initialEmail,
+    required this.inputDecorationBuilder,
+  });
+
+  final String initialEmail;
+  final InputDecoration Function({
+    required String label,
+    required String hint,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) inputDecorationBuilder;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        backgroundColor: AppColors.cardSurface,
+        title: const Text(
+          'استعادة كلمة المرور',
+          style: TextStyle(
+            color: AppColors.textLightHeading,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: TextField(
+          controller: _ctrl,
+          keyboardType: TextInputType.emailAddress,
+          style: const TextStyle(color: AppColors.textLightBody),
+          decoration: widget.inputDecorationBuilder(
+            label: 'البريد الإلكتروني',
+            hint: 'name@example.com',
+            prefixIcon: Icons.email_outlined,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.brandTeal,
+              foregroundColor: AppColors.darkContrast,
+            ),
+            child: const Text('إرسال الرابط'),
+          ),
+        ],
       ),
     );
   }

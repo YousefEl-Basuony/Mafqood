@@ -11,6 +11,7 @@ import '../../core/models/app_user.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
 import '../../ui/widgets/mafqood_network_image.dart';
@@ -25,20 +26,20 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     with SingleTickerProviderStateMixin {
-  static const String _adminPasscode = 'Youssef#123';
-
   late final TabController _tabController;
   final _passCtrl = TextEditingController();
   final _notifTitleCtrl = TextEditingController();
   final _notifBodyCtrl = TextEditingController();
 
   bool _isUnlocked = false;
+  bool _verifyingPass = false;
   bool _obscurePass = true;
   String? _passError;
 
   bool _broadcastAll = true;
   String? _selectedUserUid;
   bool _sendingNotif = false;
+  bool _refreshing = false;
   String _reportFilter = 'all';
 
   @override
@@ -56,21 +57,109 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     super.dispose();
   }
 
-  void _verifyPasscode(bool isArabic) {
+  Future<void> _verifyPasscode(bool isArabic) async {
     final entered = _passCtrl.text.trim();
-    if (entered == _adminPasscode) {
-      setState(() {
-        _isUnlocked = true;
-        _passError = null;
-      });
-    } else {
+    if (entered.isEmpty) {
       setState(() {
         _passError = AppStrings.tr(
           isArabic,
-          'كلمة المرور غير صحيحة',
-          'Incorrect passcode',
+          'أدخل كلمة المرور أولاً',
+          'Please enter the admin passcode',
         );
       });
+      return;
+    }
+
+    setState(() {
+      _verifyingPass = true;
+      _passError = null;
+    });
+
+    try {
+      final authRepo = context.read<AuthRepository>();
+      var currentUser = authRepo.currentUser;
+      currentUser ??= await authRepo.restoreSession();
+      if (!mounted) return;
+      if (currentUser == null || !currentUser.isAdmin) {
+        setState(() {
+          _passError = AppStrings.tr(
+            isArabic,
+            'هذا الحساب لا يملك صلاحية الإدارة',
+            'This account does not have admin privileges',
+          );
+        });
+        return;
+      }
+
+      final valid =
+          await context.read<MafqoodRepository>().verifyAdminPasscode(entered);
+      if (!mounted) return;
+      if (valid) {
+        setState(() {
+          _isUnlocked = true;
+          _passError = null;
+        });
+      } else {
+        setState(() {
+          _passError = AppStrings.tr(
+            isArabic,
+            'كلمة المرور غير صحيحة',
+            'Incorrect passcode',
+          );
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _passError = AppStrings.tr(
+          isArabic,
+          'تعذر التحقق من الصلاحية: $e',
+          'Verification failed: $e',
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _verifyingPass = false);
+    }
+  }
+
+  Future<void> _openChangePasscodeDialog(bool isArabic, bool isDark) async {
+    final newPass = await showDialog<String>(
+      context: context,
+      builder: (_) => _ChangeAdminPasscodeDialog(
+        isArabic: isArabic,
+        isDark: isDark,
+      ),
+    );
+    if (newPass == null || !mounted) return;
+    try {
+      await context.read<MafqoodRepository>().updateAdminPasscode(newPass);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.brandTeal,
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تم تحديث رمز لوحة الإدارة وحفظه في الخادم بنجاح',
+              'Admin passcode updated in Firestore successfully',
+            ),
+            style: const TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'فشل تحديث الرمز: $e',
+              'Failed to update passcode: $e',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -213,10 +302,47 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  Future<void> _refreshFromFirebase(bool isArabic) async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await context.read<MafqoodRepository>().refreshData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تم تحديث البيانات من الخادم',
+              'Synced latest data from Firebase',
+            ),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              isArabic,
+              'تعذر التحديث: $e',
+              'Refresh failed: $e',
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
     final repo = context.watch<MafqoodRepository>();
+    final currentUser = context.read<AuthRepository>().currentUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final headingColor =
         isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
@@ -224,6 +350,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
     final accentColor =
         isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
+
+    if (currentUser == null || !currentUser.isAdmin) {
+      return _buildUnauthorizedGate(
+        isArabic: isArabic,
+        isDark: isDark,
+        headingColor: headingColor,
+        mutedColor: mutedColor,
+        accentColor: accentColor,
+      );
+    }
 
     if (!_isUnlocked) {
       return _buildPasscodeGate(
@@ -253,6 +389,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: AppStrings.tr(
+              isArabic,
+              'تحديث من Firebase',
+              'Refresh from Firebase',
+            ),
+            onPressed: _refreshing ? null : () => _refreshFromFirebase(isArabic),
+            icon: _refreshing
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accentColor,
+                    ),
+                  )
+                : Icon(Icons.refresh_rounded, color: accentColor),
+          ),
+          IconButton(
+            tooltip: AppStrings.tr(
+              isArabic,
+              'تغيير رمز الإدارة',
+              'Change Admin Passcode',
+            ),
+            onPressed: () => _openChangePasscodeDialog(isArabic, isDark),
+            icon: Icon(Icons.vpn_key_outlined, color: accentColor),
+          ),
           IconButton(
             tooltip: AppStrings.tr(isArabic, 'قفل اللوحة', 'Lock Dashboard'),
             onPressed: () {
@@ -317,6 +480,83 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               },
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUnauthorizedGate({
+    required bool isArabic,
+    required bool isDark,
+    required Color headingColor,
+    required Color mutedColor,
+    required Color accentColor,
+  }) {
+    return Scaffold(
+      backgroundColor: isDark ? AppColors.bgTop : AppColors.lightBackground,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: headingColor,
+        elevation: 0,
+        title: Text(
+          AppStrings.tr(isArabic, 'لوحة الإدارة', 'Admin Dashboard'),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: headingColor,
+          ),
+        ),
+      ),
+      body: MafqoodScreenBackdrop(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: MafqoodSurfaceCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.gpp_bad_outlined,
+                    size: 52,
+                    color: AppColors.deleteRoseTint,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    AppStrings.tr(
+                      isArabic,
+                      'صلاحية غير كافية',
+                      'Admin Access Required',
+                    ),
+                    style: TextStyle(
+                      color: headingColor,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppStrings.tr(
+                      isArabic,
+                      'هذه اللوحة مخصصة لحسابات الإدارة المعتمدة فقط.',
+                      'This dashboard is restricted to verified administrator accounts.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: mutedColor, fontSize: 13),
+                  ),
+                  const SizedBox(height: 18),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandTeal,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(AppStrings.tr(isArabic, 'رجوع', 'Back')),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -448,7 +688,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ),
                   const SizedBox(height: 18),
                   ElevatedButton.icon(
-                    onPressed: () => _verifyPasscode(isArabic),
+                    onPressed:
+                        _verifyingPass ? null : () => _verifyPasscode(isArabic),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.brandTeal,
                       foregroundColor: Colors.white,
@@ -457,9 +698,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    icon: const Icon(Icons.lock_open_rounded),
+                    icon: _verifyingPass
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.lock_open_rounded),
                     label: Text(
-                      AppStrings.tr(isArabic, 'فتح لوحة التحكم', 'Unlock'),
+                      AppStrings.tr(
+                        isArabic,
+                        _verifyingPass ? 'جاري التحقق...' : 'فتح لوحة التحكم',
+                        _verifyingPass ? 'Verifying...' : 'Unlock',
+                      ),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
@@ -515,9 +769,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ('pending', AppStrings.tr(isArabic, 'معلق ($pendingCount)', 'Pending ($pendingCount)')),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return RefreshIndicator(
+      color: AppColors.brandTeal,
+      onRefresh: () => _refreshFromFirebase(isArabic),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
         Row(
           children: [
             Expanded(
@@ -825,6 +1083,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             );
           }),
       ],
+      ),
     );
   }
 
@@ -843,46 +1102,67 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
 
     if (users.isEmpty) {
-      return Center(
-        child: MafqoodSurfaceCard(
-          margin: const EdgeInsets.all(24),
+      return RefreshIndicator(
+        color: AppColors.brandTeal,
+        onRefresh: () => _refreshFromFirebase(isArabic),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(24),
-          child: Text(
-            AppStrings.tr(
-              isArabic,
-              'لا يوجد مستخدمون مسجلون حتى الآن.',
-              'No registered users yet.',
+          children: [
+            const SizedBox(height: 80),
+            MafqoodSurfaceCard(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                AppStrings.tr(
+                  isArabic,
+                  'لا يوجد مستخدمون مسجلون حتى الآن.',
+                  'No registered users yet.',
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: mutedColor),
+              ),
             ),
-            style: TextStyle(color: mutedColor),
-          ),
+          ],
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: users.length,
-      itemBuilder: (context, idx) {
-        final u = users[idx];
-        final userReportCount =
-            allReports.where((r) => r.userId == u.uid).length;
+    return RefreshIndicator(
+      color: AppColors.brandTeal,
+      onRefresh: () => _refreshFromFirebase(isArabic),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: users.length,
+        itemBuilder: (context, idx) {
+          final u = users[idx];
+          final userReportCount =
+              allReports.where((r) => r.userId == u.uid).length;
 
-        return SmoothListEntry(
-          index: idx,
-          child: MafqoodSurfaceCard(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.brandTeal.withValues(alpha: 0.16),
-                  child: Icon(
-                    u.isAdmin
-                        ? Icons.admin_panel_settings_outlined
-                        : Icons.person_outline_rounded,
-                    color: accentColor,
+          return SmoothListEntry(
+            index: idx,
+            child: MafqoodSurfaceCard(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.brandTeal.withValues(alpha: 0.16),
+                    child: ClipOval(
+                      child: MafqoodNetworkImage(
+                        source: u.avatarUrl,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        fallback: Icon(
+                          u.isAdmin
+                              ? Icons.admin_panel_settings_outlined
+                              : Icons.person_outline_rounded,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -977,6 +1257,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
         );
       },
+      ),
     );
   }
 
@@ -1031,9 +1312,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return RefreshIndicator(
+      color: AppColors.brandTeal,
+      onRefresh: () => _refreshFromFirebase(isArabic),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
         MafqoodSurfaceCard(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -1347,6 +1632,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           },
         ),
       ],
+      ),
     );
   }
 }
@@ -1464,6 +1750,116 @@ class _StatTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ChangeAdminPasscodeDialog extends StatefulWidget {
+  const _ChangeAdminPasscodeDialog({
+    required this.isArabic,
+    required this.isDark,
+  });
+
+  final bool isArabic;
+  final bool isDark;
+
+  @override
+  State<_ChangeAdminPasscodeDialog> createState() =>
+      _ChangeAdminPasscodeDialogState();
+}
+
+class _ChangeAdminPasscodeDialogState extends State<_ChangeAdminPasscodeDialog> {
+  final _ctrl = TextEditingController();
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final val = _ctrl.text.trim();
+    if (val.length < 6) {
+      setState(() {
+        _error = AppStrings.tr(
+          widget.isArabic,
+          'يجب أن لا يقل الرمز عن 6 أحرف',
+          'Passcode must be at least 6 characters',
+        );
+      });
+      return;
+    }
+    Navigator.of(context).pop(val);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final headingColor = widget.isDark
+        ? AppColors.textLightHeading
+        : AppColors.textDarkPrimary;
+    final mutedColor = widget.isDark
+        ? AppColors.textLightMuted
+        : AppColors.textDarkSecondary;
+
+    return AlertDialog(
+      backgroundColor:
+          widget.isDark ? AppColors.cardSurface : AppColors.lightSurface,
+      title: Text(
+        AppStrings.tr(
+          widget.isArabic,
+          'تغيير رمز لوحة الإدارة',
+          'Change Admin Passcode',
+        ),
+        style: TextStyle(color: headingColor, fontWeight: FontWeight.w800),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppStrings.tr(
+              widget.isArabic,
+              'سيتم تشفير الرمز (SHA-256) وحفظه بأمان في إعدادات Firestore.',
+              'The new passcode will be hashed (SHA-256) and stored securely in Firestore.',
+            ),
+            style: TextStyle(color: mutedColor, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            obscureText: _obscure,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: AppStrings.tr(
+                widget.isArabic,
+                'الرمز الجديد',
+                'New Passcode',
+              ),
+              errorText: _error,
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppStrings.tr(widget.isArabic, 'إلغاء', 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(backgroundColor: AppColors.brandTeal),
+          child: Text(AppStrings.tr(widget.isArabic, 'حفظ', 'Save')),
+        ),
+      ],
     );
   }
 }

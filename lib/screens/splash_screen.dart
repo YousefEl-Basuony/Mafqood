@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _entranceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 350),
     );
     _pulseCtrl = AnimationController(
       vsync: this,
@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _entranceCtrl.forward();
 
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(milliseconds: 350), () {
       if (!mounted) return;
       final currentUser = context.read<AuthRepository>().currentUser;
       Navigator.of(context).pushReplacementNamed(
