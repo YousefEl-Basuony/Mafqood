@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/push_notification_service.dart';
+
 /// Persists and notifies theme mode, language (AR/EN), and notification preferences.
 class AppSettingsManager extends ChangeNotifier {
   static const _keyThemeDark = 'mafqood_dark_mode';
@@ -36,6 +38,7 @@ class AppSettingsManager extends ChangeNotifier {
   Future<void> setLanguage(String code) async {
     if (_languageCode == code) return;
     _languageCode = code;
+    PushNotificationService.instance.updateLanguage(isArabic);
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyLangCode, code);
@@ -48,6 +51,7 @@ class AppSettingsManager extends ChangeNotifier {
   Future<void> toggleNotifications(bool value) async {
     _notificationsEnabled = value;
     notifyListeners();
+    await PushNotificationService.instance.setNotificationsEnabled(value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyNotifEnabled, value);
   }

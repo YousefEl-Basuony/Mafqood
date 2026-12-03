@@ -45,6 +45,8 @@ dependencies:
   google_fonts: ^9.0.0
   image_picker: ^1.2.4
   firebase_storage: ^14.1.0
+  firebase_messaging: ^17.1.0
+  flutter_local_notifications: 19.5.0
 
 dev_dependencies:
   flutter_test:

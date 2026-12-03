@@ -190,13 +190,18 @@ class FirebaseAuthRepository implements AuthRepository {
       }
       final doc = await _firestore.collection('users').doc(fbUser.uid).get();
       if (doc.exists && doc.data() != null) {
-        _cachedUser = AppUser.fromMap(doc.data()!, docId: doc.id);
+        final loaded = AppUser.fromMap(doc.data()!, docId: doc.id);
+        final shouldBeAdmin = loaded.isAdmin || _isAdminEmail(fbUser.email);
+        _cachedUser = shouldBeAdmin && !loaded.isAdmin
+            ? loaded.copyWith(role: 'admin')
+            : loaded;
       } else {
         _cachedUser = AppUser(
           uid: fbUser.uid,
           name: fbUser.displayName ?? 'مستخدم مفقود',
           email: fbUser.email ?? '',
           phone: fbUser.phoneNumber ?? '',
+          role: _isAdminEmail(fbUser.email) ? 'admin' : 'user',
           createdAt: DateTime.now(),
         );
       }
