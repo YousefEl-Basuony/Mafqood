@@ -8,8 +8,11 @@ import 'data/local/app_settings_manager.dart';
 import 'data/local/saved_account_manager.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/mafqood_repository.dart';
+import 'data/services/push_notification_service.dart';
 import 'navigation/app_router.dart';
 import 'navigation/app_routes.dart';
+
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +36,20 @@ Future<void> main() async {
       ? FirebaseAuthRepository()
       : FakeAuthRepository(initialUser: savedAccountManager.activeAccount);
   await authRepository.restoreSession();
+
+  await PushNotificationService.instance.initialize(
+    navigatorKey: _rootNavigatorKey,
+    notificationsEnabled: settingsManager.notificationsEnabled,
+    isArabic: settingsManager.isArabic,
+    firebaseReady: firebaseReady,
+  );
+  await PushNotificationService.instance.syncUserToken(
+    authRepository.currentUser?.uid,
+  );
+  authRepository.authStateChanges.listen((user) {
+    PushNotificationService.instance.syncUserToken(user?.uid);
+  });
+
   final MafqoodRepository mafqoodRepository =
       firebaseReady ? FirebaseMafqoodRepository() : FakeMafqoodRepository();
 
@@ -57,6 +74,7 @@ class MafqoodApp extends StatelessWidget {
     final settings = context.watch<AppSettingsManager>();
 
     return MaterialApp(
+      navigatorKey: _rootNavigatorKey,
       title: 'مفقود | Mafqood',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme(),
