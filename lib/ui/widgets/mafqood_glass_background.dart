@@ -11,17 +11,17 @@ class MafqoodGlassBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AppColors.bgTop,
-            AppColors.bgBottom,
-          ],
+          colors: isDark
+              ? const [AppColors.bgTop, AppColors.bgBottom]
+              : const [AppColors.lightBackground, Color(0xFFEAF2FA)],
         ),
       ),
       child: child,
@@ -46,18 +46,20 @@ class MafqoodGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.cardSurface,
+        color: isDark ? AppColors.cardSurface : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? AppColors.darkBorder,
+          color: borderColor ??
+              (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

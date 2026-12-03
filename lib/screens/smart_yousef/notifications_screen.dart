@@ -21,22 +21,27 @@ class NotificationsScreen extends StatelessWidget {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
     final repo = context.watch<MafqoodRepository>();
     final uid = context.watch<AuthRepository>().currentUser?.uid ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headingColor =
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final mutedColor =
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
 
     return Scaffold(
-      backgroundColor: AppColors.bgTop,
+      backgroundColor: isDark ? AppColors.bgTop : AppColors.lightBackground,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.textLightHeading,
+        foregroundColor: headingColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         title: Text(
           AppStrings.tr(isArabic, 'الإشعارات', 'Notifications'),
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textLightHeading,
+            color: headingColor,
           ),
         ),
       ),
@@ -65,8 +70,8 @@ class NotificationsScreen extends StatelessWidget {
                           'لا توجد إشعارات جديدة حالياً.',
                           'No notifications yet.',
                         ),
-                        style: const TextStyle(
-                          color: AppColors.textLightMuted,
+                        style: TextStyle(
+                          color: mutedColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -137,23 +142,24 @@ class _DateSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12, top: 4),
       child: Row(
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.textLightLabel,
+            style: TextStyle(
+              color: isDark ? AppColors.textLightLabel : AppColors.textDarkPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Divider(
               height: 1,
-              color: AppColors.darkBorder,
+              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
             ),
           ),
         ],
@@ -193,6 +199,7 @@ class _NotificationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = context.read<MafqoodRepository>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = switch (n.type) {
       NotificationType.match => AppColors.matchBadgeTint,
       NotificationType.message => AppColors.tealTextIcon,
@@ -200,10 +207,14 @@ class _NotificationRow extends StatelessWidget {
       NotificationType.system => AppColors.lostAmberTint,
     };
     final textAccent = switch (n.type) {
-      NotificationType.match => AppColors.matchBadgeText,
-      NotificationType.message => AppColors.tealTextIcon,
-      NotificationType.reportApproved => AppColors.foundEmeraldText,
-      NotificationType.system => AppColors.lostAmberText,
+      NotificationType.match =>
+        isDark ? AppColors.matchBadgeText : AppColors.matchBadgeTint,
+      NotificationType.message =>
+        isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal,
+      NotificationType.reportApproved =>
+        isDark ? AppColors.foundEmeraldText : AppColors.foundEmeraldTint,
+      NotificationType.system =>
+        isDark ? AppColors.lostAmberText : AppColors.lostAmberTint,
     };
     final icon = switch (n.type) {
       NotificationType.match => Icons.sync_rounded,
@@ -215,10 +226,13 @@ class _NotificationRow extends StatelessWidget {
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      backgroundColor:
-          n.isRead ? AppColors.cardSurface : AppColors.unreadCardSurface,
+      backgroundColor: n.isRead
+          ? (isDark ? AppColors.cardSurface : AppColors.lightSurface)
+          : (isDark
+              ? AppColors.unreadCardSurface
+              : accent.withValues(alpha: 0.08)),
       borderColor: n.isRead
-          ? AppColors.darkBorder
+          ? (isDark ? AppColors.darkBorder : AppColors.lightBorder)
           : accent.withValues(alpha: 0.42),
       onTap: () => repo.markNotificationRead(n.id),
       child: IntrinsicHeight(
@@ -249,7 +263,9 @@ class _NotificationRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppColors.textLightHeading,
+                      color: isDark
+                          ? AppColors.textLightHeading
+                          : AppColors.textDarkPrimary,
                       fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800,
                       fontSize: 13.5,
                     ),
@@ -259,8 +275,10 @@ class _NotificationRow extends StatelessWidget {
                     n.localizedBody(isArabic),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textLightMuted,
+                    style: TextStyle(
+                      color: isDark
+                          ? AppColors.textLightMuted
+                          : AppColors.textDarkSecondary,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -281,7 +299,7 @@ class _NotificationRow extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: n.type == NotificationType.reportApproved
                           ? AppColors.foundEmeraldTint
-                          : AppColors.mintHighlight,
+                          : AppColors.brandTeal,
                       shape: BoxShape.circle,
                     ),
                   )
@@ -290,8 +308,10 @@ class _NotificationRow extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   _relativeTime(n.createdAt),
-                  style: const TextStyle(
-                    color: AppColors.textLightSubtle,
+                  style: TextStyle(
+                    color: isDark
+                        ? AppColors.textLightSubtle
+                        : AppColors.textDarkSecondary,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                   ),

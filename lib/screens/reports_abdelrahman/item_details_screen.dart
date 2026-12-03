@@ -34,7 +34,7 @@ class ItemDetailsScreen extends StatelessWidget {
       backgroundColor: isDark ? AppColors.bgTop : AppColors.lightBackground,
       body: Column(
         children: [
-          _buildHeroHeader(context, isDark),
+          _buildHeroHeader(context, isDark, isArabic),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -362,9 +362,47 @@ class ItemDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroHeader(BuildContext context, bool isDark) {
+  void _openFullPhoto(BuildContext context, String source) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4.0,
+                child: MafqoodNetworkImage(
+                  source: source,
+                  fit: BoxFit.contain,
+                  fallback: _buildIconBox(),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton.filled(
+                onPressed: () => Navigator.pop(ctx),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black54,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroHeader(BuildContext context, bool isDark, bool isArabic) {
+    final hasImage = report.imageUrl != null && report.imageUrl!.isNotEmpty;
     return Container(
-      height: 230,
+      height: 270,
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -373,50 +411,115 @@ class ItemDetailsScreen extends StatelessWidget {
           colors: _heroGradient(report.category),
         ),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            Center(
-              child: report.imageUrl != null && report.imageUrl!.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: MafqoodNetworkImage(
-                        source: report.imageUrl!,
-                        width: 170,
-                        height: 170,
-                        fit: BoxFit.cover,
-                        fallback: _buildIconBox(),
-                      ),
-                    )
-                  : _buildIconBox(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasImage)
+            GestureDetector(
+              onTap: () => _openFullPhoto(context, report.imageUrl!),
+              child: MafqoodNetworkImage(
+                source: report.imageUrl!,
+                fit: BoxFit.cover,
+                fallback: Center(child: _buildIconBox()),
+              ),
+            )
+          else
+            SafeArea(
+              bottom: false,
+              child: Center(child: _buildIconBox()),
             ),
-            Positioned(
-              top: 12,
-              left: 16,
-              child: InkWell(
-                onTap: () => Navigator.pop(context),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.bgTop.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                    size: 20,
+          if (hasImage)
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.45),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.42),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          SafeArea(
+            bottom: false,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 12,
+                  left: 16,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                if (hasImage)
+                  Positioned(
+                    bottom: 12,
+                    right: 14,
+                    child: GestureDetector(
+                      onTap: () => _openFullPhoto(context, report.imageUrl!),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.62),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.zoom_out_map_rounded,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              AppStrings.tr(
+                                isArabic,
+                                'اضغط لتكبير الصورة',
+                                'Tap to zoom',
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

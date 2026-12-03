@@ -10,6 +10,7 @@ import '../../data/local/app_settings_manager.dart';
 import '../../data/local/saved_account_manager.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
+import '../../ui/widgets/app_card.dart';
 import '../../ui/widgets/app_screen_container.dart';
 import '../../ui/widgets/mafqood_network_image.dart';
 
@@ -175,270 +176,284 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       child: Column(
         children: [
           _buildTopBar(context, isArabic, isDark),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.only(bottom: 28),
                 children: [
                   _buildTypeToggle(isArabic, isDark),
-                  const SizedBox(height: 18),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(
-                      isArabic,
-                      'عنوان البلاغ',
-                      'Item Title',
-                    ),
-                    isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _titleController,
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? AppStrings.tr(isArabic, 'أدخل عنوان البلاغ', 'Enter item title')
-                        : null,
-                    decoration: _inputDecoration(
-                      isDark,
-                      hint: AppStrings.tr(
-                        isArabic,
-                        'مثال: محفظة جلد بنية / مفاتيح سيارة',
-                        'e.g. Brown leather wallet / Car keys',
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: 16),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(isArabic, 'الفئة', 'Category'),
-                    isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  _buildCategoryDropdown(isArabic, isDark),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                  AppCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSectionHeader(
+                          icon: Icons.inventory_2_outlined,
+                          title: AppStrings.tr(
+                            isArabic,
+                            'بيانات العنصر',
+                            'Item Details',
+                          ),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(height: 14),
+                        _buildFieldLabel(
+                          context,
+                          AppStrings.tr(isArabic, 'عنوان البلاغ', 'Item Title'),
+                          isDark,
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _titleController,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppStrings.tr(
+                                  isArabic,
+                                  'أدخل عنوان البلاغ',
+                                  'Enter item title',
+                                )
+                              : null,
+                          decoration: _inputDecoration(
+                            isDark,
+                            hint: AppStrings.tr(
+                              isArabic,
+                              'مثال: محفظة جلد بنية / مفاتيح سيارة',
+                              'e.g. Brown leather wallet / Car keys',
+                            ),
+                            prefixIcon: Icons.title_rounded,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFieldLabel(
+                          context,
+                          AppStrings.tr(isArabic, 'الفئة', 'Category'),
+                          isDark,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildCategoryWrap(isArabic, isDark),
+                        const SizedBox(height: 16),
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFieldLabel(
-                              context,
-                              AppStrings.tr(isArabic, 'الموقع', 'Location'),
-                              isDark,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFieldLabel(
+                                    context,
+                                    AppStrings.tr(isArabic, 'اللون', 'Color'),
+                                    isDark,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller: _colorController,
+                                    decoration: _inputDecoration(
+                                      isDark,
+                                      hint: AppStrings.tr(
+                                        isArabic,
+                                        'أسود / بني...',
+                                        'Black / Brown...',
+                                      ),
+                                      prefixIcon: Icons.palette_outlined,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _locationController,
-                              validator: (v) => (v == null || v.trim().isEmpty)
-                                  ? AppStrings.tr(isArabic, 'مطلوب', 'Required')
-                                  : null,
-                              decoration: _inputDecoration(
-                                isDark,
-                                hint: AppStrings.tr(
-                                  isArabic,
-                                  'مثال: أكاديمية السلاب أو أي مكان',
-                                  'e.g. El-Sallab Academy or any location',
-                                ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFieldLabel(
+                                    context,
+                                    AppStrings.tr(isArabic, 'التاريخ', 'Date'),
+                                    isDark,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  InkWell(
+                                    onTap: _pickDate,
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Container(
+                                      height: 50,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? AppColors.elevatedContainer
+                                            : AppColors.lightSurfaceVariant,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isDark
+                                              ? AppColors.darkBorder
+                                              : AppColors.lightBorder,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 17,
+                                            color: isDark
+                                                ? AppColors.tealTextIcon
+                                                : AppColors.brandCyanTeal,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              formattedDate,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 13,
+                                                color: isDark
+                                                    ? AppColors.textLightBody
+                                                    : AppColors.textDarkPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFieldLabel(
-                              context,
-                              AppStrings.tr(isArabic, 'اللون', 'Color'),
-                              isDark,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _colorController,
-                              decoration: _inputDecoration(
-                                isDark,
-                                hint: AppStrings.tr(
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AppCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSectionHeader(
+                          icon: Icons.location_on_outlined,
+                          title: AppStrings.tr(
+                            isArabic,
+                            'الموقع داخل الأكاديمية',
+                            'Campus Location',
+                          ),
+                          isDark: isDark,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _locationController,
+                          readOnly: true,
+                          onTap: () => _openLocationPicker(isArabic, isDark),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppStrings.tr(
                                   isArabic,
-                                  'مثال: أسود / بني',
-                                  'e.g. Black / Brown',
-                                ),
-                              ),
+                                  'يرجى اختيار الموقع',
+                                  'Please select a location',
+                                )
+                              : null,
+                          decoration: _inputDecoration(
+                            isDark,
+                            hint: AppStrings.tr(
+                              isArabic,
+                              'اضغط لاختيار المكان في أكاديمية السلاب...',
+                              'Tap to choose a place at El-Sallab...',
                             ),
-                          ],
+                            prefixIcon: Icons.place_outlined,
+                            suffixIcon: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: isDark
+                                  ? AppColors.tealTextIcon
+                                  : AppColors.brandCyanTeal,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(
-                      isArabic,
-                      'اختيار سريع: أماكن أكاديمية السلاب (المنصورة)',
-                      'Quick Pick: El-Sallab Campus (Mansoura)',
+                      ],
                     ),
-                    isDark,
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: CampusLocations.presets.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, idx) {
-                        final item = CampusLocations.presets[idx];
-                        final label = isArabic ? item.ar : item.en;
-                        final selected = _locationController.text == label;
-                        return ChoiceChip(
-                          label: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? AppColors.darkContrast
-                                  : (isDark
-                                      ? AppColors.textLightLabel
-                                      : AppColors.textDarkPrimary),
-                            ),
+                  const SizedBox(height: 14),
+                  AppCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSectionHeader(
+                          icon: Icons.description_outlined,
+                          title: AppStrings.tr(
+                            isArabic,
+                            'الوصف والصورة',
+                            'Description & Photo',
                           ),
-                          selected: selected,
-                          selectedColor: AppColors.brandTeal,
-                          backgroundColor: isDark
-                              ? AppColors.chipSurface
-                              : AppColors.lightSurfaceVariant,
-                          side: BorderSide(
-                            color: selected
-                                ? AppColors.brandTeal
-                                : (isDark
-                                    ? AppColors.darkBorder
-                                    : AppColors.lightBorder),
-                          ),
-                          onSelected: (_) {
-                            setState(() => _locationController.text = label);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(
-                      isArabic,
-                      'تاريخ الفقدان أو العثور',
-                      'Date',
-                    ),
-                    isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  InkWell(
-                    onTap: _pickDate,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.elevatedContainer
-                            : AppColors.lightSurface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isDark
-                              ? AppColors.darkBorder
-                              : AppColors.lightBorder,
+                          isDark: isDark,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 18,
-                            color: AppColors.tealTextIcon,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            formattedDate,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _descriptionController,
+                          maxLines: 3,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppStrings.tr(
+                                  isArabic,
+                                  'أدخل وصف العنصر',
+                                  'Enter description',
+                                )
+                              : null,
+                          decoration: _inputDecoration(
+                            isDark,
+                            hint: AppStrings.tr(
+                              isArabic,
+                              'اكتب علامات مميزة أو تفاصيل إضافية تساعد في التعرف عليه...',
+                              'Add distinguishing marks or extra details...',
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 14),
+                        _buildImageUploadBox(isArabic, isDark),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(
-                      isArabic,
-                      'الوصف الدقيق',
-                      'Detailed Description',
-                    ),
-                    isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _descriptionController,
-                    maxLines: 4,
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? AppStrings.tr(isArabic, 'أدخل وصف العنصر', 'Enter description')
-                        : null,
-                    decoration: _inputDecoration(
-                      isDark,
-                      hint: AppStrings.tr(
-                        isArabic,
-                        'اكتب مواصفات العنصر ومكان وتاريخ الفقدان أو العثور...',
-                        'Describe item details, place and time lost or found...',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildFieldLabel(
-                    context,
-                    AppStrings.tr(
-                      isArabic,
-                      'صورة العنصر',
-                      'Item Photo',
-                    ),
-                    isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  _buildImageUploadBox(isArabic, isDark),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   SizedBox(
                     height: 52,
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
                       onPressed: _isSubmitting ? null : _submitReport,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.brandTeal,
-                        foregroundColor: AppColors.darkContrast,
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                         elevation: 0,
                       ),
-                      child: _isSubmitting
+                      icon: _isSubmitting
                           ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: AppColors.darkContrast,
-                        ),
-                      )
-                          : Text(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Icon(
+                              _isEditing
+                                  ? Icons.save_outlined
+                                  : Icons.publish_rounded,
+                              size: 20,
+                            ),
+                      label: Text(
                         _isEditing
-                            ? AppStrings.tr(isArabic, 'حفظ التعديلات', 'Save Changes')
-                            : AppStrings.tr(isArabic, 'إرسال البلاغ', 'Submit Report'),
+                            ? AppStrings.tr(
+                                isArabic,
+                                'حفظ التعديلات',
+                                'Save Changes',
+                              )
+                            : AppStrings.tr(
+                                isArabic,
+                                'نشر البلاغ الآن',
+                                'Submit Report',
+                              ),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -452,6 +467,281 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required IconData icon,
+    required String title,
+    required bool isDark,
+  }) {
+    final accent =
+        isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: AppColors.brandTeal.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 17, color: accent),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 14.5,
+            color:
+                isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openLocationPicker(bool isArabic, bool isDark) async {
+    String searchQuery = '';
+    String customLocation = '';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.cardSurface : AppColors.lightSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final headingCol =
+            isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+        final mutedCol =
+            isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+        final borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+        final fillCol = isDark
+            ? AppColors.elevatedContainer
+            : AppColors.lightSurfaceVariant;
+        final accentCol =
+            isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final filteredPresets = CampusLocations.presets.where((item) {
+              if (searchQuery.trim().isEmpty) return true;
+              final q = searchQuery.trim().toLowerCase();
+              return item.ar.toLowerCase().contains(q) ||
+                  item.en.toLowerCase().contains(q);
+            }).toList();
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 12,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: borderCol,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Icon(Icons.location_city_rounded, color: accentCol),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            AppStrings.tr(
+                              isArabic,
+                              'اختر المكان داخل أكاديمية السلاب',
+                              'Choose El-Sallab Campus Location',
+                            ),
+                            style: TextStyle(
+                              color: headingCol,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: Icon(Icons.close_rounded, color: mutedCol),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      onChanged: (val) => setSheetState(() => searchQuery = val),
+                      style: TextStyle(color: headingCol, fontSize: 13.5),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: fillCol,
+                        hintText: AppStrings.tr(
+                          isArabic,
+                          'ابحث عن مبنى أو قاعة...',
+                          'Search building or hall...',
+                        ),
+                        hintStyle: TextStyle(color: mutedCol, fontSize: 13),
+                        prefixIcon: Icon(Icons.search_rounded, color: accentCol),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: filteredPresets.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, index) {
+                          final preset = filteredPresets[index];
+                          final label = isArabic ? preset.ar : preset.en;
+                          final isSelected =
+                              _locationController.text.trim() == label;
+
+                          return InkWell(
+                            onTap: () {
+                              setState(() => _locationController.text = label);
+                              Navigator.pop(ctx);
+                            },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.brandTeal.withValues(alpha: 0.14)
+                                    : fillCol,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.brandTeal
+                                      : borderCol,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    size: 19,
+                                    color: isSelected ? accentCol : mutedCol,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      label,
+                                      style: TextStyle(
+                                        color: headingCol,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isSelected)
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: accentCol,
+                                      size: 20,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Divider(height: 1, color: borderCol),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            onChanged: (val) => customLocation = val,
+                            style: TextStyle(color: headingCol, fontSize: 13),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: fillCol,
+                              hintText: AppStrings.tr(
+                                isArabic,
+                                'أو اكتب مكاناً آخر مخصصاً...',
+                                'Or enter a custom location...',
+                              ),
+                              hintStyle:
+                                  TextStyle(color: mutedCol, fontSize: 12.5),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: borderCol),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: borderCol),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () {
+                            final custom = customLocation.trim();
+                            if (custom.isEmpty) return;
+                            setState(() => _locationController.text = custom);
+                            Navigator.pop(ctx);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandTeal,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(76, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            AppStrings.tr(isArabic, 'تأكيد', 'Use'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -524,7 +814,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           Expanded(
             child: _buildSegment(
               label: AppStrings.tr(isArabic, 'مفقود', 'Lost'),
+              icon: Icons.search_off_rounded,
               selected: _selectedType == ReportType.lost,
+              activeColor: AppColors.lostAmberTint,
               isDark: isDark,
               onTap: () => setState(() => _selectedType = ReportType.lost),
             ),
@@ -537,7 +829,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 'معثور عليه',
                 'Found',
               ),
+              icon: Icons.check_circle_outline_rounded,
               selected: _selectedType == ReportType.found,
+              activeColor: AppColors.foundEmeraldTint,
               isDark: isDark,
               onTap: () => setState(() => _selectedType = ReportType.found),
             ),
@@ -549,7 +843,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
   Widget _buildSegment({
     required String label,
+    required IconData icon,
     required bool selected,
+    required Color activeColor,
     required bool isDark,
     required VoidCallback onTap,
   }) {
@@ -559,19 +855,36 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandTeal : Colors.transparent,
+          color: selected ? activeColor : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: selected
-                ? AppColors.darkContrast
-                : (isDark ? AppColors.textLightLabel : AppColors.textDarkSecondary),
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 17,
+              color: selected
+                  ? Colors.white
+                  : (isDark
+                      ? AppColors.textLightLabel
+                      : AppColors.textDarkSecondary),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: selected
+                    ? Colors.white
+                    : (isDark
+                        ? AppColors.textLightLabel
+                        : AppColors.textDarkSecondary),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -588,7 +901,12 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(bool isDark, {required String hint}) {
+  InputDecoration _inputDecoration(
+    bool isDark, {
+    required String hint,
+    IconData? prefixIcon,
+    Widget? suffixIcon,
+  }) {
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     return InputDecoration(
       hintText: hint,
@@ -596,65 +914,164 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         color: isDark ? AppColors.textLightSubtle : AppColors.textDarkSecondary,
         fontSize: 13,
       ),
+      prefixIcon: prefixIcon == null
+          ? null
+          : Icon(
+              prefixIcon,
+              size: 18,
+              color: isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal,
+            ),
+      suffixIcon: suffixIcon,
       filled: true,
-      fillColor: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      fillColor: isDark
+          ? AppColors.elevatedContainer
+          : AppColors.lightSurfaceVariant,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: borderColor),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppColors.brandTeal, width: 1.5),
       ),
     );
   }
 
-  Widget _buildCategoryDropdown(bool isArabic, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<ItemCategory>(
-          value: _selectedCategory,
-          isExpanded: true,
-          dropdownColor:
-          isDark ? AppColors.cardSurface : AppColors.lightSurface,
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.tealTextIcon,
+  Widget _buildCategoryWrap(bool isArabic, bool isDark) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: ItemCategory.values.map((category) {
+        final selected = _selectedCategory == category;
+        final bg = selected
+            ? AppColors.brandTeal
+            : (isDark
+                ? AppColors.elevatedContainer
+                : AppColors.lightSurfaceVariant);
+        final border = selected
+            ? AppColors.brandTeal
+            : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
+        final fg = selected
+            ? Colors.white
+            : (isDark ? AppColors.textLightLabel : AppColors.textDarkPrimary);
+
+        return InkWell(
+          onTap: () => setState(() => _selectedCategory = category),
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_categoryIcon(category), size: 16, color: fg),
+                const SizedBox(width: 6),
+                Text(
+                  AppStrings.categoryLabel(category, isArabic),
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
           ),
-          items: ItemCategory.values.map((category) {
-            return DropdownMenuItem(
-              value: category,
-              child: Text(
-                AppStrings.categoryLabel(category, isArabic),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        );
+      }).toList(),
+    );
+  }
+
+  IconData _categoryIcon(ItemCategory category) {
+    switch (category) {
+      case ItemCategory.wallet:
+        return Icons.account_balance_wallet_outlined;
+      case ItemCategory.phone:
+        return Icons.smartphone_outlined;
+      case ItemCategory.keys:
+        return Icons.vpn_key_outlined;
+      case ItemCategory.bag:
+        return Icons.backpack_outlined;
+      case ItemCategory.cards:
+        return Icons.credit_card_outlined;
+      case ItemCategory.other:
+        return Icons.inventory_2_outlined;
+    }
+  }
+
+  Future<void> _showPhotoSourceSheet(bool isArabic, bool isDark) async {
+    if (_isUploadingImage) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? AppColors.cardSurface : AppColors.lightSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  color: AppColors.tealTextIcon,
+                ),
+                title: Text(
+                  AppStrings.tr(isArabic, 'اختيار من المعرض', 'From Gallery'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.textLightHeading
+                        : AppColors.textDarkPrimary,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickReportImage(ImageSource.gallery);
+                },
               ),
-            );
-          }).toList(),
-          onChanged: (val) {
-            if (val != null) setState(() => _selectedCategory = val);
-          },
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: AppColors.tealTextIcon,
+                ),
+                title: Text(
+                  AppStrings.tr(isArabic, 'التقاط بالكاميرا', 'Take Photo'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.textLightHeading
+                        : AppColors.textDarkPrimary,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickReportImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _pickReportImage() async {
+  Future<void> _pickReportImage(ImageSource source) async {
     if (_isUploadingImage) return;
     final picked = await _picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 45,
       maxWidth: 800,
     );
@@ -682,13 +1099,17 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     final hasImage = _uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty;
 
     return InkWell(
-      onTap: _isUploadingImage ? null : _pickReportImage,
+      onTap: _isUploadingImage
+          ? null
+          : () => _showPhotoSourceSheet(isArabic, isDark),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
+          color: isDark
+              ? AppColors.elevatedContainer
+              : AppColors.lightSurfaceVariant,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: AppColors.brandTeal.withValues(alpha: 0.45),
@@ -706,24 +1127,51 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 ),
               )
             else if (hasImage)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: MafqoodNetworkImage(
-                  source: _uploadedImageUrl!,
-                  width: 140,
-                  height: 140,
-                  fit: BoxFit.cover,
-                  fallback: const Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: 36,
-                    color: AppColors.tealTextIcon,
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: MafqoodNetworkImage(
+                      source: _uploadedImageUrl!,
+                      width: double.infinity,
+                      height: 170,
+                      fit: BoxFit.cover,
+                      fallback: const SizedBox(
+                        height: 120,
+                        child: Center(
+                          child: Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 36,
+                            color: AppColors.tealTextIcon,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: IconButton.filled(
+                      onPressed: () {
+                        setState(() {
+                          _uploadedImageUrl = null;
+                          _pickedImageName = null;
+                        });
+                      },
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(34, 34),
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                  ),
+                ],
               )
             else
               const Icon(
-                Icons.cloud_upload_outlined,
-                size: 32,
+                Icons.add_a_photo_outlined,
+                size: 30,
                 color: AppColors.tealTextIcon,
               ),
             const SizedBox(height: 10),
@@ -731,35 +1179,23 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               hasImage
                   ? AppStrings.tr(
                       isArabic,
-                      'تم اختيار الصورة — اضغط للتغيير',
+                      'تم إرفاق الصورة — اضغط للتغيير',
                       'Photo attached — tap to change',
                     )
                   : (_pickedImageName ??
                       AppStrings.tr(
                         isArabic,
-                        'اضغط لإضافة صورة من المعرض',
-                        'Tap to upload photo from gallery',
+                        'اضغط لإضافة صورة (المعرض أو الكاميرا)',
+                        'Tap to add photo (Gallery or Camera)',
                       )),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.tealTextIcon,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              AppStrings.tr(
-                isArabic,
-                'JPG أو PNG لوضوح التطابق',
-                'JPG or PNG for clearer matching',
-              ),
               style: TextStyle(
                 color: isDark
-                    ? AppColors.textLightSubtle
-                    : AppColors.textDarkSecondary,
-                fontSize: 11,
+                    ? AppColors.tealTextIcon
+                    : AppColors.brandCyanTeal,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
               ),
             ),
           ],
