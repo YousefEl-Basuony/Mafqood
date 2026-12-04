@@ -130,7 +130,7 @@ class ChatsInboxScreen extends StatelessWidget {
                               Text(
                                 AppStrings.tr(
                                   isArabic,
-                                  'لا توجد محادثات حتى الآن',
+                                  'لسه مفيش شات بينكم دلوقتي',
                                   'No conversations yet',
                                 ),
                                 textAlign: TextAlign.center,
@@ -144,7 +144,7 @@ class ChatsInboxScreen extends StatelessWidget {
                               Text(
                                 AppStrings.tr(
                                   isArabic,
-                                  'افتح أي بلاغ واضغط "تواصل بأمان" لبدء محادثة.',
+                                  'افتح أي بلاغ واضغط «تواصل بأمان» وابدأ الكلام على طول',
                                   'Open any report and tap "Contact Safely" to start chatting.',
                                 ),
                                 textAlign: TextAlign.center,

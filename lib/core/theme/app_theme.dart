@@ -31,11 +31,30 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.lightBackground,
     );
 
-    final textTheme = base.textTheme.apply(
-      fontFamily: cairoFamily,
-      bodyColor: AppColors.textDarkPrimary,
-      displayColor: AppColors.textDarkPrimary,
-    );
+    final textTheme = base.textTheme
+        .apply(
+          fontFamily: cairoFamily,
+          bodyColor: AppColors.textDarkPrimary,
+          displayColor: AppColors.textDarkPrimary,
+        )
+        .copyWith(
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: base.textTheme.titleMedium?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w700,
+          ),
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w500,
+          ),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w500,
+          ),
+        );
 
     _cachedLight = base.copyWith(
       textTheme: textTheme,
@@ -53,7 +72,7 @@ class AppTheme {
         color: AppColors.lightSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: AppColors.lightBorder),
         ),
       ),
@@ -124,29 +143,48 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.navyDeep,
     );
 
-    final textTheme = base.textTheme.apply(
-      fontFamily: cairoFamily,
-      bodyColor: AppColors.textLightPrimary,
-      displayColor: AppColors.textLightPrimary,
-    );
+    final textTheme = base.textTheme
+        .apply(
+          fontFamily: cairoFamily,
+          bodyColor: AppColors.textLightHeading,
+          displayColor: AppColors.textLightHeading,
+        )
+        .copyWith(
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: base.textTheme.titleMedium?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w700,
+          ),
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w500,
+          ),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(
+            fontFamily: cairoFamily,
+            fontWeight: FontWeight.w500,
+          ),
+        );
 
     _cachedDark = base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bgBottom,
-        foregroundColor: AppColors.textLightPrimary,
+        foregroundColor: AppColors.textLightHeading,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
-          color: AppColors.textLightPrimary,
+          color: AppColors.textLightHeading,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.cardSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: AppColors.darkBorder),
         ),
       ),

@@ -38,9 +38,12 @@ class AppRouter {
       case AppRoutes.homeFeed:
         return MaterialPageRoute(builder: (_) => const HomeFeedScreen());
       case AppRoutes.reportItem:
-        final existingReport = settings.arguments as ReportItem?;
+        final arg = settings.arguments;
         return MaterialPageRoute(
-          builder: (_) => ReportItemScreen(existingReport: existingReport),
+          builder: (_) => ReportItemScreen(
+            existingReport: arg is ReportItem ? arg : null,
+            initialType: arg is ReportType ? arg : null,
+          ),
         );
       case AppRoutes.searchFilter:
         return MaterialPageRoute(builder: (_) => const SearchFilterScreen());

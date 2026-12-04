@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_strings.dart';
+import '../../core/models/chat_message.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mafqood_repository.dart';
 import '../../navigation/app_routes.dart';
 import '../../ui/widgets/app_card.dart';
@@ -12,7 +14,9 @@ import '../../ui/widgets/app_screen_container.dart';
 import '../../ui/widgets/mafqood_network_image.dart';
 
 class HomeFeedScreen extends StatefulWidget {
-  const HomeFeedScreen({super.key});
+  const HomeFeedScreen({super.key, this.onNavigateTab});
+
+  final ValueChanged<int>? onNavigateTab;
 
   @override
   State<HomeFeedScreen> createState() => _HomeFeedScreenState();
@@ -33,27 +37,23 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   Widget build(BuildContext context) {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
     final repository = context.read<MafqoodRepository>();
+    final currentUid = context.watch<AuthRepository>().currentUser?.uid ?? '';
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppScreenContainer(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'home_add_report_fab',
-        backgroundColor: AppColors.brandTeal,
-        foregroundColor: AppColors.darkContrast,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        onPressed: () => Navigator.pushNamed(context, AppRoutes.reportItem),
-        child: const Icon(Icons.add_rounded, size: 30),
-      ),
       child: Column(
         children: [
-          _buildHeader(context, isArabic, isDark),
-          const SizedBox(height: 14),
+          _buildHeader(context, isArabic, isDark, repository, currentUid),
+          const SizedBox(height: 10),
           _buildSearchBar(context, isArabic, isDark),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          _buildQuickActionsStrip(context, isArabic, isDark),
+          const SizedBox(height: 10),
+          _buildRecentHeader(context, isArabic, isDark),
+          const SizedBox(height: 8),
           _buildTypeToggle(isArabic, isDark),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Expanded(
             child: StreamBuilder<List<ReportItem>>(
               stream: repository.watchReports(),
@@ -96,22 +96,30 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 return RefreshIndicator(
                   color: AppColors.brandTeal,
                   onRefresh: () => repository.refreshData(),
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 84),
-                    itemCount: filteredReports.length,
-                    itemBuilder: (context, index) {
-                      final report = filteredReports[index];
-                      return _FeedReportCard(
-                        report: report,
-                        isArabic: isArabic,
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.itemDetails,
-                          arguments: report,
-                        ),
-                      );
-                    },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: ListView.builder(
+                      key: ValueKey(_selectedType),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 108),
+                      itemCount: filteredReports.length,
+                      itemBuilder: (context, index) {
+                        final report = filteredReports[index];
+                        return _StaggeredFeedCard(
+                          index: index,
+                          child: _FeedReportCard(
+                            report: report,
+                            isArabic: isArabic,
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.itemDetails,
+                              arguments: report,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 );
               },
@@ -122,14 +130,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isArabic, bool isDark) {
+  Widget _buildHeader(
+    BuildContext context,
+    bool isArabic,
+    bool isDark,
+    MafqoodRepository repository,
+    String currentUid,
+  ) {
     return Row(
       children: [
         Container(
           width: 44,
           height: 44,
           decoration: const BoxDecoration(
-            color: AppColors.brandTeal,
+            color: AppColors.tealTextIcon,
             shape: BoxShape.circle,
           ),
           child: const Icon(
@@ -153,7 +167,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       'مفقود',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: isDark
-                            ? AppColors.mintHighlight
+                            ? AppColors.tealTextIcon
                             : AppColors.brandCyanTeal,
                         fontWeight: FontWeight.w800,
                       ),
@@ -168,7 +182,11 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 ),
               ),
               Text(
-                'AI Lost & Found Finder',
+                AppStrings.tr(
+                  isArabic,
+                  'بندوّر معاك على كل حاجة ضاعت',
+                  'Smart Lost & Found Finder',
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -188,10 +206,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               context.read<AppSettingsManager>().toggleDarkMode(!isDark),
         ),
         const SizedBox(width: 8),
-        _HeaderActionButton(
-          icon: Icons.auto_awesome_outlined,
-          isDark: isDark,
-          onTap: () => Navigator.pushNamed(context, AppRoutes.smartMatches),
+        StreamBuilder<List<ChatThread>>(
+          stream: currentUid.isEmpty
+              ? const Stream<List<ChatThread>>.empty()
+              : repository.watchChats(currentUid),
+          builder: (context, snap) {
+            final hasUnread = (snap.data ?? const <ChatThread>[])
+                .any((t) => t.unreadCountFor(currentUid) > 0);
+            return _HeaderActionButton(
+              icon: Icons.chat_bubble_outline_rounded,
+              isDark: isDark,
+              showDot: hasUnread,
+              onTap: () => Navigator.pushNamed(context, AppRoutes.chatsInbox),
+            );
+          },
         ),
         const SizedBox(width: 8),
         _HeaderActionButton(
@@ -199,6 +227,117 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           isDark: isDark,
           showDot: true,
           onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickActionsStrip(
+    BuildContext context,
+    bool isArabic,
+    bool isDark,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.search_off_rounded,
+              label: AppStrings.tr(isArabic, 'ضاع مني', 'Lost Item'),
+              accent: AppColors.lostAmberTint,
+              isDark: isDark,
+              onTap: () => Navigator.pushNamed(
+                context,
+                AppRoutes.reportItem,
+                arguments: ReportType.lost,
+              ),
+            ),
+          ),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.volunteer_activism_outlined,
+              label: AppStrings.tr(isArabic, 'لاقيت حاجة', 'Found Item'),
+              accent: AppColors.tealTextIcon,
+              isDark: isDark,
+              onTap: () => Navigator.pushNamed(
+                context,
+                AppRoutes.reportItem,
+                arguments: ReportType.found,
+              ),
+            ),
+          ),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.auto_awesome_outlined,
+              label: AppStrings.tr(isArabic, 'التطابقات', 'Matches'),
+              accent: AppColors.matchBadgeTint,
+              isDark: isDark,
+              onTap: () {
+                if (widget.onNavigateTab != null) {
+                  widget.onNavigateTab!(2);
+                } else {
+                  Navigator.pushNamed(context, AppRoutes.smartMatches);
+                }
+              },
+            ),
+          ),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.folder_copy_outlined,
+              label: AppStrings.tr(isArabic, 'بلاغاتي', 'My Reports'),
+              accent: AppColors.foundEmeraldTint,
+              isDark: isDark,
+              onTap: () {
+                if (widget.onNavigateTab != null) {
+                  widget.onNavigateTab!(3);
+                } else {
+                  Navigator.pushNamed(context, AppRoutes.myProfile);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentHeader(
+    BuildContext context,
+    bool isArabic,
+    bool isDark,
+  ) {
+    return Row(
+      children: [
+        Text(
+          AppStrings.tr(isArabic, 'آخر حاجات', 'Recent Items'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+          ),
+        ),
+        const Spacer(),
+        InkWell(
+          onTap: () {
+            if (widget.onNavigateTab != null) {
+              widget.onNavigateTab!(1);
+            } else {
+              Navigator.pushNamed(context, AppRoutes.searchFilter);
+            }
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Text(
+              AppStrings.tr(isArabic, 'كله ›', 'All ›'),
+              style: TextStyle(
+                color: isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal,
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -235,8 +374,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 border: InputBorder.none,
                 hintText: AppStrings.tr(
                   isArabic,
-                  'ابحث عن محفظة، هاتف، مفاتيح...',
-                  'Search wallet, phone, keys...',
+                  'بتدوّر على إيه؟ (موبايل، محفظة، مكان...)',
+                  'What are you looking for? (phone, wallet...)',
                 ),
                 hintStyle: TextStyle(
                   color: isDark
@@ -275,7 +414,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   Widget _buildTypeToggle(bool isArabic, bool isDark) {
     final containerBg =
-    isDark ? AppColors.elevatedContainer : AppColors.lightSurfaceVariant;
+        isDark ? AppColors.cardSurface : AppColors.lightSurfaceVariant;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return Container(
@@ -289,18 +428,26 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         children: [
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(isArabic, 'مفقود', 'Lost'),
+              label: AppStrings.tr(isArabic, 'حاجات ضايعة', 'Lost Items'),
               isSelected: _selectedType == ReportType.lost,
               isDark: isDark,
+              activeGradient: const [
+                Color(0xFF14B8A6),
+                Color(0xFF0D9488),
+              ],
               onTap: () => setState(() => _selectedType = ReportType.lost),
             ),
           ),
           const SizedBox(width: 4),
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(isArabic, 'معثور عليه', 'Found'),
+              label: AppStrings.tr(isArabic, 'حاجات لاقوها', 'Found Items'),
               isSelected: _selectedType == ReportType.found,
               isDark: isDark,
+              activeGradient: const [
+                Color(0xFF2DD4BF),
+                Color(0xFF14B8A6),
+              ],
               onTap: () => setState(() => _selectedType = ReportType.found),
             ),
           ),
@@ -311,24 +458,31 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   Widget _buildEmptyState(BuildContext context, bool isArabic) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.inbox_outlined,
-            size: 52,
-            color: AppColors.tealTextIcon.withValues(alpha: 0.7),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            AppStrings.tr(
-              isArabic,
-              'لا توجد بلاغات مطابقة حالياً',
-              'No matching reports right now',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 84),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.inbox_outlined,
+              size: 48,
+              color: AppColors.tealTextIcon.withValues(alpha: 0.75),
             ),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ],
+            const SizedBox(height: 12),
+            Text(
+              AppStrings.tr(
+                isArabic,
+                'مفيش حاجات هنا دلوقتي.. لو ضاع منك أو لاقيت حاجة بلّغ على طول',
+                'Nothing posted here yet.. add a quick report anytime',
+              ),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.textLightMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -357,9 +511,9 @@ class _HeaderActionButton extends StatelessWidget {
         height: 42,
         decoration: BoxDecoration(
           color: isDark ? AppColors.elevatedContainer : AppColors.lightSurface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(21),
           border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            color: isDark ? AppColors.darkButtonBorder : AppColors.lightBorder,
           ),
         ),
         child: Stack(
@@ -397,12 +551,14 @@ class _SegmentButton extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.isDark,
+    required this.activeGradient,
     required this.onTap,
   });
 
   final String label;
   final bool isSelected;
   final bool isDark;
+  final List<Color> activeGradient;
   final VoidCallback onTap;
 
   @override
@@ -410,10 +566,18 @@ class _SegmentButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandTeal : Colors.transparent,
+          gradient: isSelected
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: activeGradient,
+                )
+              : null,
+          color: isSelected ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         alignment: Alignment.center,
@@ -425,11 +589,40 @@ class _SegmentButton extends StatelessWidget {
             color: isSelected
                 ? AppColors.darkContrast
                 : (isDark
-                ? AppColors.textLightLabel
-                : AppColors.textDarkSecondary),
+                    ? AppColors.textLightMuted
+                    : AppColors.textDarkSecondary),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _StaggeredFeedCard extends StatelessWidget {
+  const _StaggeredFeedCard({
+    required this.index,
+    required this.child,
+  });
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (index > 5) return child;
+    final delay = index * 45;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 240 + delay),
+      curve: Curves.easeOutCubic,
+      builder: (context, val, inner) => Opacity(
+        opacity: val,
+        child: Transform.translate(
+          offset: Offset(0, 12 * (1 - val)),
+          child: inner,
+        ),
+      ),
+      child: child,
     );
   }
 }
@@ -624,7 +817,7 @@ class _ThemeModeSwitchButton extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(21),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
@@ -632,23 +825,14 @@ class _ThemeModeSwitchButton extends StatelessWidget {
         height: 42,
         decoration: BoxDecoration(
           color: isLight
-              ? AppColors.lostAmberTint.withValues(alpha: 0.16)
+              ? AppColors.lostAmberTint.withValues(alpha: 0.14)
               : AppColors.elevatedContainer,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(21),
           border: Border.all(
             color: isLight
-                ? AppColors.lostAmberTint.withValues(alpha: 0.65)
-                : AppColors.darkBorder,
+                ? AppColors.lostAmberTint.withValues(alpha: 0.5)
+                : AppColors.darkButtonBorder,
           ),
-          boxShadow: isLight
-              ? [
-                  BoxShadow(
-                    color: AppColors.lostAmberTint.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
@@ -661,6 +845,97 @@ class _ThemeModeSwitchButton extends StatelessWidget {
             key: ValueKey(isLight),
             size: 20,
             color: isLight ? AppColors.lostAmberTint : AppColors.tealTextIcon,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatefulWidget {
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  State<_QuickActionTile> createState() => _QuickActionTileState();
+}
+
+class _QuickActionTileState extends State<_QuickActionTile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.93 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      child: InkWell(
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: widget.isDark
+                        ? [
+                            widget.accent.withValues(alpha: 0.20),
+                            AppColors.elevatedContainer,
+                          ]
+                        : [
+                            widget.accent.withValues(alpha: 0.18),
+                            widget.accent.withValues(alpha: 0.08),
+                          ],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: widget.isDark
+                        ? widget.accent.withValues(alpha: 0.35)
+                        : widget.accent.withValues(alpha: 0.32),
+                  ),
+                ),
+                child: Icon(
+                  widget.icon,
+                  color: widget.accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: widget.isDark
+                      ? AppColors.textLightHeading
+                      : AppColors.textDarkPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),

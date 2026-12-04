@@ -14,9 +14,14 @@ import '../../ui/widgets/app_screen_container.dart';
 import '../../ui/widgets/mafqood_network_image.dart';
 
 class ReportItemScreen extends StatefulWidget {
-  const ReportItemScreen({super.key, this.existingReport});
+  const ReportItemScreen({
+    super.key,
+    this.existingReport,
+    this.initialType,
+  });
 
   final ReportItem? existingReport;
+  final ReportType? initialType;
 
   @override
   State<ReportItemScreen> createState() => _ReportItemScreenState();
@@ -56,6 +61,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       if (existing.imageUrl != null && existing.imageUrl!.isNotEmpty) {
         _pickedImageName = 'صورة حالية';
       }
+    } else if (widget.initialType != null) {
+      _selectedType = widget.initialType!;
     }
   }
 
@@ -152,12 +159,12 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             existing != null
                 ? AppStrings.tr(
                     isArabic,
-                    'تم حفظ تعديلات البلاغ بنجاح!',
+                    'تمام! حفظنا تعديلات البلاغ بنجاح',
                     'Report updated successfully!',
                   )
                 : AppStrings.tr(
                     isArabic,
-                    'تم نشر البلاغ بنجاح وتفعيل المطابقة الذكية!',
+                    'عاش! بلاغك اتنشر والمطابقة الذكية شغالة دلوقتي',
                     'Report submitted & Smart Matching activated!',
                   ),
             style: const TextStyle(
@@ -196,7 +203,10 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 28),
                 children: [
-                  _buildTypeToggle(isArabic, isDark),
+                  if (widget.initialType != null && !_isEditing)
+                    _buildLockedTypeBanner(isArabic, isDark)
+                  else
+                    _buildTypeToggle(isArabic, isDark),
                   const SizedBox(height: 16),
                   AppCard(
                     padding: const EdgeInsets.all(16),
@@ -788,7 +798,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             Text(
               _isEditing
                   ? AppStrings.tr(isArabic, 'تعديل البلاغ', 'Edit Report')
-                  : AppStrings.tr(isArabic, 'بلاغ جديد', 'New Report'),
+                  : widget.initialType == ReportType.lost
+                      ? AppStrings.tr(isArabic, 'ضاع مني حاجة', 'Lost Item')
+                      : widget.initialType == ReportType.found
+                          ? AppStrings.tr(isArabic, 'لاقيت حاجة', 'Found Item')
+                          : AppStrings.tr(isArabic, 'إبلاغ سريع', 'Quick Report'),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -812,6 +826,89 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     );
   }
 
+  Widget _buildLockedTypeBanner(bool isArabic, bool isDark) {
+    final isLost = _selectedType == ReportType.lost;
+    final accent =
+        isLost ? AppColors.lostAmberTint : AppColors.foundEmeraldTint;
+    final textCol = isDark
+        ? (isLost ? AppColors.lostAmberText : AppColors.foundEmeraldText)
+        : accent;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.14 : 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isLost
+                  ? Icons.search_off_rounded
+                  : Icons.volunteer_activism_outlined,
+              size: 18,
+              color: textCol,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isLost
+                      ? AppStrings.tr(
+                          isArabic,
+                          'بلاغ حاجة ضاعت منك • مفقود',
+                          'Lost Item Report',
+                        )
+                      : AppStrings.tr(
+                          isArabic,
+                          'بلاغ حاجة لاقيتها • معثور عليه',
+                          'Found Item Report',
+                        ),
+                  style: TextStyle(
+                    color: textCol,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+                Text(
+                  isLost
+                      ? AppStrings.tr(
+                          isArabic,
+                          'اكتب تفاصيل الحاجة وهندور معاك عليها فوراً',
+                          'Share the details and we will start matching right away',
+                        )
+                      : AppStrings.tr(
+                          isArabic,
+                          'ربنا يجازيك خير.. ساعدنا نرجعها لصاحبها',
+                          'Help us return this item safely to its owner',
+                        ),
+                  style: TextStyle(
+                    color: isDark
+                        ? AppColors.textLightMuted
+                        : AppColors.textDarkSecondary,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.lock_outline_rounded, size: 16, color: textCol),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTypeToggle(bool isArabic, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(4),
@@ -826,7 +923,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         children: [
           Expanded(
             child: _buildSegment(
-              label: AppStrings.tr(isArabic, 'مفقود', 'Lost'),
+              label: AppStrings.tr(isArabic, 'ضاع منك حاجة؟', 'Lost something?'),
               icon: Icons.search_off_rounded,
               selected: _selectedType == ReportType.lost,
               activeColor: AppColors.lostAmberTint,
@@ -839,8 +936,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             child: _buildSegment(
               label: AppStrings.tr(
                 isArabic,
-                'معثور عليه',
-                'Found',
+                'لاقيت حاجة؟',
+                'Found something?',
               ),
               icon: Icons.check_circle_outline_rounded,
               selected: _selectedType == ReportType.found,

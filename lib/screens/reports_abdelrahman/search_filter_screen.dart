@@ -167,7 +167,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.only(bottom: 108),
                   itemCount: reports.length,
                   itemBuilder: (context, index) {
                     final report = reports[index];

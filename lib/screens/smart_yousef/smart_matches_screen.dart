@@ -270,12 +270,12 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                   Text(
                                     AppStrings.tr(
                                       isArabic,
-                                      'لا توجد تطابقات في هذا القسم حالياً',
-                                      'No matches in this tab yet',
+                                      'لسه مفيش تطابق.. أول ما نلاقي حاجة هنبعتلك فوراً',
+                                      'No matches yet.. we will notify you right away when we find one',
                                     ),
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AppColors.textLightMuted,
+                                    style: TextStyle(
+                                      color: mutedColor,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -304,7 +304,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                       }
 
                       return ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
                           final match = filtered[index];

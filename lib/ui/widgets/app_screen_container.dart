@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Unified screen container with calm, eye-friendly Dark/Light background
-/// and smooth fade-in animation.
+/// Deep Charcoal scaffold container with a soft top radial ambient glow
+/// and clean Light Mode support.
 class AppScreenContainer extends StatelessWidget {
   const AppScreenContainer({
     super.key,
@@ -25,19 +25,11 @@ class AppScreenContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseBg = isDark ? AppColors.bgBottom : AppColors.lightBackground;
 
-    Widget body = TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOut,
-      builder: (context, value, childWidget) => Opacity(
-        opacity: value,
-        child: childWidget,
-      ),
-      child: Padding(
-        padding: padding,
-        child: child,
-      ),
+    Widget body = Padding(
+      padding: padding,
+      child: child,
     );
 
     if (useSafeArea) {
@@ -45,23 +37,29 @@ class AppScreenContainer extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.bgBottom : AppColors.lightBackground,
+      backgroundColor: baseBg,
       appBar: appBar,
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [AppColors.bgTop, AppColors.bgBottom]
-                : const [AppColors.lightBackground, AppColors.lightSurfaceVariant],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: baseBg,
+              gradient: RadialGradient(
+                center: const Alignment(0.0, -1.05),
+                radius: 1.2,
+                colors: [
+                  AppColors.brandTeal.withValues(alpha: isDark ? 0.14 : 0.08),
+                  baseBg.withValues(alpha: 0.0),
+                ],
+                stops: const [0.0, 1.0],
+              ),
+            ),
           ),
-        ),
-        child: body,
+          body,
+        ],
       ),
     );
   }

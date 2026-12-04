@@ -11,6 +11,7 @@ import 'package:mafqood/data/repositories/auth_repository.dart';
 import 'package:mafqood/data/repositories/mafqood_repository.dart';
 import 'package:mafqood/navigation/main_app_shell.dart';
 import 'package:mafqood/screens/login_screen.dart';
+import 'package:mafqood/screens/reports_abdelrahman/report_item_screen.dart';
 import 'package:mafqood/screens/smart_yousef/admin_dashboard_screen.dart';
 
 Future<Widget> _wrapWithProviders(Widget child, {bool asAdmin = true}) async {
@@ -37,22 +38,18 @@ Future<Widget> _wrapWithProviders(Widget child, {bool asAdmin = true}) async {
 }
 
 void main() {
-  testWidgets('MainAppShell renders all 5 tabs without errors', (tester) async {
+  testWidgets('MainAppShell renders Floating Pill Bottom Bar and tabs cleanly',
+      (tester) async {
     await tester.pumpWidget(await _wrapWithProviders(const MainAppShell()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
 
-    // Tap each bottom navigation destination (Home, Search, Chats, Matches, Profile)
-    final navBar = find.byType(NavigationBar);
-    expect(navBar, findsOneWidget);
-    final destinations = find.descendant(
-      of: navBar,
-      matching: find.byType(NavigationDestination),
-    );
-    expect(destinations, findsNWidgets(5));
+    expect(find.text('آخر حاجات'), findsOneWidget);
+    expect(find.text('كله ›'), findsOneWidget);
+    expect(find.byKey(const Key('floating_quick_report_btn')), findsOneWidget);
 
-    for (var i = 0; i < 5; i++) {
-      await tester.tap(destinations.at(i));
+    for (final label in ['البحث', 'التطابقات', 'حسابي', 'الرئيسية']) {
+      await tester.tap(find.text(label).last);
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull);
     }
@@ -105,5 +102,18 @@ void main() {
       afterClose.any((m) => m.id == targetMatch.id),
       isFalse,
     );
+  });
+
+  testWidgets('ReportItemScreen locks to Lost when opened with initialType',
+      (tester) async {
+    await tester.pumpWidget(
+      await _wrapWithProviders(
+        const ReportItemScreen(initialType: ReportType.lost),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(find.text('بلاغ حاجة ضاعت منك • مفقود'), findsOneWidget);
+    expect(find.text('لاقيت حاجة؟'), findsNothing);
   });
 }
