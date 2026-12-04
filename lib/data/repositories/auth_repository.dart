@@ -35,6 +35,11 @@ abstract class AuthRepository {
   Future<AppUser> signInWithGoogle();
   Future<void> sendPasswordResetEmail(String email);
   Future<AppUser> updateProfileAvatar(String avatarUrl);
+  Future<AppUser> updateProfileData({
+    required String name,
+    required String phone,
+    required String department,
+  });
   Future<void> setPresence({required bool isOnline});
   Future<void> switchUser(AppUser user);
   Future<void> signOut();
@@ -135,6 +140,25 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> updateProfileData({
+    required String name,
+    required String phone,
+    required String department,
+  }) async {
+    if (_currentUser == null) {
+      throw const AuthFriendlyException('يرجى تسجيل الدخول أولاً');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _currentUser = _currentUser!.copyWith(
+      name: name.trim(),
+      phone: phone.trim(),
+      department: department.trim(),
+    );
+    _controller.add(_currentUser);
+    return _currentUser!;
+  }
+
+  @override
   Future<void> setPresence({required bool isOnline}) async {
     if (_currentUser == null) return;
     _currentUser = _currentUser!.copyWith(
@@ -211,7 +235,7 @@ class FirebaseAuthRepository implements AuthRepository {
     }
     if (fallback != null && fallback.uid == fbUser.uid) {
       final resolvedName =
-          _resolveDisplayName(fallback.name, fbUser.email, fbUser.displayName);
+      _resolveDisplayName(fallback.name, fbUser.email, fbUser.displayName);
       final isAdmin = fallback.isAdmin || _isAdminEmail(fbUser.email);
       _cachedUser = fallback.copyWith(
         name: resolvedName,
@@ -507,17 +531,17 @@ class FirebaseAuthRepository implements AuthRepository {
     return switch (e.code) {
       'invalid-credential' ||
       'wrong-password' =>
-        'البريد الإلكتروني أو كلمة المرور غير صحيحة. (إذا كنت سجلت بحساب جوجل استخدم زر الدخول بجوجل)',
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة. (إذا كنت سجلت بحساب جوجل استخدم زر الدخول بجوجل)',
       'user-not-found' => 'لا يوجد حساب مسجل بهذا البريد الإلكتروني',
       'invalid-email' => 'صيغة البريد الإلكتروني غير صحيحة',
       'email-already-in-use' => 'هذا البريد الإلكتروني مسجل بالفعل',
       'weak-password' => 'كلمة المرور ضعيفة، استخدم 6 أحرف على الأقل',
       'user-disabled' => 'تم إيقاف هذا الحساب من الإدارة',
       'too-many-requests' =>
-        'تم تنفيذ محاولات كثيرة متتالية، انتظر دقيقة وأعد المحاولة',
+      'تم تنفيذ محاولات كثيرة متتالية، انتظر دقيقة وأعد المحاولة',
       'network-request-failed' => 'تأكد من اتصالك بالإنترنت وأعد المحاولة',
       'account-exists-with-different-credential' =>
-        'هذا البريد مسجل بطريقة دخول أخرى، جرّب الدخول بجوجل أو البريد',
+      'هذا البريد مسجل بطريقة دخول أخرى، جرّب الدخول بجوجل أو البريد',
       _ => e.message ?? 'حدث خطأ في المصادقة، حاول مرة أخرى',
     };
   }
@@ -538,6 +562,43 @@ class FirebaseAuthRepository implements AuthRepository {
     _cachedUser = updated;
     await _firestore.collection('users').doc(uid).set(
       {'avatarUrl': avatarUrl},
+      SetOptions(merge: true),
+    );
+    return updated;
+  }
+
+  @override
+  Future<AppUser> updateProfileData({
+    required String name,
+    required String phone,
+    required String department,
+  }) async {
+    final user = _cachedUser;
+    final uid = _auth.currentUser?.uid ?? user?.uid ?? '';
+    if (user == null || uid.isEmpty) {
+      throw const AuthFriendlyException('يرجى تسجيل الدخول أولاً');
+    }
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+    final cleanDepartment = department.trim();
+
+    final updated = user.copyWith(
+      name: cleanName,
+      phone: cleanPhone,
+      department: cleanDepartment,
+    );
+    _cachedUser = updated;
+
+    try {
+      await _auth.currentUser?.updateDisplayName(cleanName);
+    } catch (_) {}
+
+    await _firestore.collection('users').doc(uid).set(
+      {
+        'name': cleanName,
+        'phone': cleanPhone,
+        'department': cleanDepartment,
+      },
       SetOptions(merge: true),
     );
     return updated;
