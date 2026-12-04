@@ -14,8 +14,6 @@ import '../ui/widgets/app_card.dart';
 import '../ui/widgets/app_screen_container.dart';
 import '../ui/widgets/mafqood_network_image.dart';
 
-/// Production-grade, adaptive profile screen connected to [AuthRepository]
-/// and [MafqoodRepository], with profile avatar upload, report filters, and quick actions.
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
 
@@ -29,6 +27,412 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _uploadingAvatar = false;
   _ProfileReportFilter _reportFilter = _ProfileReportFilter.all;
+
+  static const _departments = [
+    {'ar': 'علوم الحاسب (CS)', 'en': 'Computer Science (CS)'},
+    {'ar': 'نظم المعلومات الإدارية (MIS)', 'en': 'Management Info Systems (MIS)'},
+    {'ar': 'الهندسة (Engineering)', 'en': 'Engineering'},
+    {'ar': 'التجارة وإدارة الأعمال (Business)', 'en': 'Business & Commerce'},
+    {'ar': 'أخرى (Other)', 'en': 'Other'},
+  ];
+
+  Future<void> _showEditProfileSheet(bool isArabic, bool isDark) async {
+    final auth = context.read<AuthRepository>();
+    final saved = context.read<SavedAccountManager>();
+    final user = auth.currentUser;
+    if (user == null) return;
+
+    final nameController = TextEditingController(text: user.name);
+    final phoneController = TextEditingController(text: user.phone);
+    final formKey = GlobalKey<FormState>();
+    bool saving = false;
+
+    final options = _departments
+        .map((d) => AppStrings.tr(isArabic, d['ar']!, d['en']!))
+        .toList();
+
+    String? selectedDept;
+    final currentDept = user.department.trim();
+    if (currentDept.isNotEmpty) {
+      if (options.contains(currentDept)) {
+        selectedDept = currentDept;
+      } else {
+        final matched = _departments.where(
+              (d) => d['ar'] == currentDept || d['en'] == currentDept,
+        );
+        if (matched.isNotEmpty) {
+          selectedDept = AppStrings.tr(
+            isArabic,
+            matched.first['ar']!,
+            matched.first['en']!,
+          );
+        } else {
+          options.insert(0, currentDept);
+          selectedDept = currentDept;
+        }
+      }
+    }
+
+    final titleColor =
+    isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final subtitleColor =
+    isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+    final fieldFill =
+    isDark ? AppColors.elevatedContainer : AppColors.lightBackground;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.cardSurface : AppColors.lightSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: borderColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandTeal.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.manage_accounts_outlined,
+                            color: AppColors.tealTextIcon,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  'تعديل بيانات الحساب',
+                                  'Edit Profile',
+                                ),
+                                style: TextStyle(
+                                  color: titleColor,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  'حدّث اسمك ورقم التواصل والشعبة',
+                                  'Update your name, phone, and department',
+                                ),
+                                style: TextStyle(
+                                  color: subtitleColor,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: fieldFill.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.alternate_email_rounded,
+                            size: 18,
+                            color: subtitleColor,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              user.email,
+                              style: TextStyle(
+                                color: subtitleColor,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 15,
+                            color: subtitleColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: nameController,
+                      style: TextStyle(
+                        color: titleColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().length < 3) {
+                          return AppStrings.tr(
+                            isArabic,
+                            'أدخل اسماً لا يقل عن 3 أحرف',
+                            'Enter a valid name (min 3 chars)',
+                          );
+                        }
+                        return null;
+                      },
+                      decoration: _inputDecoration(
+                        label: AppStrings.tr(
+                          isArabic,
+                          'الاسم بالكامل',
+                          'Full Name',
+                        ),
+                        icon: Icons.person_outline_rounded,
+                        fillColor: fieldFill,
+                        borderColor: borderColor,
+                        subtitleColor: subtitleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: TextStyle(
+                        color: titleColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      validator: (v) {
+                        final clean = (v ?? '').trim();
+                        if (clean.isNotEmpty && clean.length < 8) {
+                          return AppStrings.tr(
+                            isArabic,
+                            'رقم الهاتف غير صحيح',
+                            'Invalid phone number',
+                          );
+                        }
+                        return null;
+                      },
+                      decoration: _inputDecoration(
+                        label: AppStrings.tr(
+                          isArabic,
+                          'رقم الهاتف',
+                          'Phone Number',
+                        ),
+                        icon: Icons.phone_outlined,
+                        fillColor: fieldFill,
+                        borderColor: borderColor,
+                        subtitleColor: subtitleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedDept,
+                      dropdownColor: isDark
+                          ? AppColors.cardSurface
+                          : AppColors.lightSurface,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.tealTextIcon,
+                      ),
+                      style: TextStyle(
+                        color: titleColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      decoration: _inputDecoration(
+                        label: AppStrings.tr(
+                          isArabic,
+                          'الشعبة / التخصص',
+                          'Department / Major',
+                        ),
+                        icon: Icons.school_outlined,
+                        fillColor: fieldFill,
+                        borderColor: borderColor,
+                        subtitleColor: subtitleColor,
+                      ),
+                      items: options
+                          .map(
+                            (dept) => DropdownMenuItem<String>(
+                          value: dept,
+                          child: Text(dept),
+                        ),
+                      )
+                          .toList(),
+                      onChanged: (val) =>
+                          setSheetState(() => selectedDept = val),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed:
+                            saving ? null : () => Navigator.pop(ctx),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: subtitleColor,
+                              side: BorderSide(color: borderColor),
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              AppStrings.tr(isArabic, 'إلغاء', 'Cancel'),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: saving
+                                ? null
+                                : () async {
+                              if (!formKey.currentState!.validate()) {
+                                return;
+                              }
+                              setSheetState(() => saving = true);
+                              try {
+                                final updatedUser =
+                                await auth.updateProfileData(
+                                  name: nameController.text,
+                                  phone: phoneController.text,
+                                  department: selectedDept ?? '',
+                                );
+                                await saved.saveAccount(updatedUser);
+                                if (!ctx.mounted) return;
+                                Navigator.pop(ctx);
+                                if (!mounted) return;
+                                setState(() {});
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: AppColors.brandTeal,
+                                    content: Text(
+                                      AppStrings.tr(
+                                        isArabic,
+                                        'تم حفظ التعديلات بنجاح!',
+                                        'Profile updated successfully!',
+                                      ),
+                                      style: const TextStyle(
+                                        color: AppColors.darkContrast,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              } catch (e) {
+                                setSheetState(() => saving = false);
+                                if (!ctx.mounted) return;
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(content: Text(e.toString())),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.brandTeal,
+                              foregroundColor: AppColors.darkContrast,
+                              minimumSize: const Size(0, 48),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: saving
+                                ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.darkContrast,
+                              ),
+                            )
+                                : const Icon(Icons.check_rounded, size: 20),
+                            label: Text(
+                              AppStrings.tr(
+                                isArabic,
+                                'حفظ التغييرات',
+                                'Save Changes',
+                              ),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    required IconData icon,
+    required Color fillColor,
+    required Color borderColor,
+    required Color subtitleColor,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: subtitleColor, fontSize: 13),
+      prefixIcon: Icon(icon, color: AppColors.tealTextIcon, size: 20),
+      filled: true,
+      fillColor: fillColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.brandTeal, width: 1.5),
+      ),
+    );
+  }
 
   Future<void> _pickAndUploadAvatar(bool isArabic, bool isDark) async {
     if (_uploadingAvatar) return;
@@ -102,6 +506,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       final updatedUser = await auth.updateProfileAvatar(url);
       await saved.saveAccount(updatedUser);
       if (!mounted) return;
+      setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.brandTeal,
@@ -233,6 +638,15 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: AppStrings.tr(isArabic, 'تعديل البيانات', 'Edit Profile'),
+            onPressed: () => _showEditProfileSheet(isArabic, isDark),
+            icon: Icon(
+              Icons.edit_note_rounded,
+              size: 26,
+              color: isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal,
+            ),
+          ),
           IconButton(
             tooltip: AppStrings.tr(isArabic, 'الإشعارات', 'Notifications'),
             onPressed: () =>
@@ -398,7 +812,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                         ),
                                       ),
                                     ),
-                                    if (user?.isAdmin == true)
+                                    if (user?.isAdmin == true) ...[
+                                      const SizedBox(width: 6),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8,
@@ -423,6 +838,29 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                           ),
                                         ),
                                       ),
+                                    ],
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () => _showEditProfileSheet(
+                                        isArabic,
+                                        isDark,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(5),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.brandTeal
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                          BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 15,
+                                          color: AppColors.tealTextIcon,
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 3),
@@ -435,7 +873,13 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  user?.phone ?? '01012345678',
+                                  user?.phone.isNotEmpty == true
+                                      ? user!.phone
+                                      : AppStrings.tr(
+                                    isArabic,
+                                    'أضف رقم الهاتف',
+                                    'Add phone number',
+                                  ),
                                   style: TextStyle(
                                     color: subtitleColor,
                                     fontSize: 12,
@@ -675,7 +1119,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   final badgeTint = resolved
                       ? AppColors.foundEmeraldTint
                       : AppColors.lostAmberTint;
-                  final delay = (idx * 55).clamp(0, 220);
+                  final delay = (idx * 55).clamp(0, 220).toInt();
 
                   return TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
