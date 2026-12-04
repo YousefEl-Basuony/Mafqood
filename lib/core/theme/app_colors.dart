@@ -1,31 +1,33 @@
 import 'package:flutter/material.dart';
 
-/// Eye-friendly Modern Dark & Light UI color palette for Mafqood.
+/// Eye-friendly Deep Charcoal Dark & Clean Light UI palette for Mafqood.
 class AppColors {
   const AppColors._();
 
-  // Core Dark Mode Surfaces (Eye-friendly Deep Slate Navy)
-  static const Color bgTop = Color(0xFF0F1A2E);
-  static const Color bgBottom = Color(0xFF0B1220);
-  static const Color cardSurface = Color(0xFF131D31);
-  static const Color elevatedContainer = Color(0xFF1A263F);
-  static const Color unreadCardSurface = Color(0xFF1A263F);
-  static const Color chipSurface = Color(0xFF162238);
-  static const Color navBarSurface = Color(0xFF0F172A);
-  static const Color navBarBorder = Color(0xFF1E293B);
-  static const Color darkBorder = Color(0xFF263554);
+  // Core Dark Mode Surfaces (Deep Charcoal Dark UI)
+  static const Color bgTop = Color(0xFF0B1117);
+  static const Color bgBottom = Color(0xFF0A0F14);
+  static const Color cardSurface = Color(0xFF131B22);
+  static const Color elevatedContainer = Color(0xFF18222B);
+  static const Color unreadCardSurface = Color(0xFF18222B);
+  static const Color chipSurface = Color(0xFF18222B);
+  static const Color navBarSurface = Color(0xFF141D26);
+  static const Color navBarActivePill = Color(0xFF24313E);
+  static const Color navBarBorder = Color(0x1AFFFFFF); // white 10%
+  static const Color darkBorder = Color(0x12FFFFFF); // white 7%
+  static const Color darkButtonBorder = Color(0x14FFFFFF); // white 8%
 
-  // Backward-compatible Dark Navy aliases
+  // Backward-compatible Dark surface aliases
   static const Color outerViewportDarkest = bgBottom;
   static const Color outerViewportMid = bgTop;
-  static const Color outerAmbientGlow = bgTop;
+  static const Color outerAmbientGlow = brandTeal;
   static const Color phoneBezel = darkBorder;
   static const Color navyDeep = bgBottom;
   static const Color navyPrimary = cardSurface;
   static const Color navySurface = cardSurface;
   static const Color navyCard = elevatedContainer;
 
-  // Primary Brand & Accent Colors (Calm Teal)
+  // Primary Brand & Accent Colors (Calm Muted Teal + Bright Teal Accent)
   static const Color brandTeal = Color(0xFF14B8A6);
   static const Color brandCyanTeal = Color(0xFF0D9488);
   static const Color tealTextIcon = Color(0xFF2DD4BF);
@@ -39,11 +41,11 @@ class AppColors {
 
   // Typography Colors (Dark Mode)
   static const Color textLightHeading = Color(0xFFF1F5F9);
-  static const Color textLightBody = Color(0xFFE2E8F0);
+  static const Color textLightBody = Color(0xFFF1F5F9);
   static const Color textLightLabel = Color(0xFFCBD5E1);
-  static const Color textLightMuted = Color(0xFF94A3B8);
+  static const Color textLightMuted = Color(0xFF8B9BB4);
   static const Color textLightSubtle = Color(0xFF64748B);
-  static const Color darkContrast = Color(0xFF0B1220);
+  static const Color darkContrast = Color(0xFF0A0F14);
 
   // Backward-compatible text aliases
   static const Color textLightPrimary = textLightHeading;

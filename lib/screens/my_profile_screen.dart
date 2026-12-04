@@ -157,7 +157,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         scrolledUnderElevation: 0,
         centerTitle: false,
         title: Text(
-          AppStrings.tr(isArabic, 'ملفي الشخصي', 'My Profile'),
+          AppStrings.tr(isArabic, 'حسابي', 'My Account'),
           style: TextStyle(
             color: titleColor,
             fontWeight: FontWeight.w800,
@@ -197,6 +197,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           final activeCount = myReports.length - resolvedCount;
 
           return ListView(
+            padding: const EdgeInsets.only(bottom: 108),
             children: [
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.0, end: 1.0),

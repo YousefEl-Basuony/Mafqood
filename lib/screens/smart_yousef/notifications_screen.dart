@@ -119,9 +119,10 @@ class NotificationsScreen extends StatelessWidget {
                       Text(
                         AppStrings.tr(
                           isArabic,
-                          'لا توجد إشعارات جديدة حالياً.',
-                          'No notifications yet.',
+                          'كله تمام.. مفيش إشعارات جديدة دلوقتي',
+                          'All caught up.. no notifications right now.',
                         ),
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: mutedColor,
                           fontWeight: FontWeight.w600,

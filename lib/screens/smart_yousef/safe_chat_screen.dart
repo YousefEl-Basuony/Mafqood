@@ -671,13 +671,13 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
     final quickReplies = isArabic
         ? const [
             (Icons.location_on_outlined, 'ممكن نتقابل فين؟', false),
-            (Icons.description_outlined, 'محتاج تفاصيل أكتر', false),
-            (Icons.check_circle_outline_rounded, 'تم التسليم', true),
+            (Icons.photo_camera_outlined, 'معاك صورة أوضح؟', false),
+            (Icons.check_circle_outline_rounded, 'تم التسليم الحمد لله', true),
           ]
         : const [
-            (Icons.location_on_outlined, 'Where to meet?', false),
-            (Icons.description_outlined, 'Need more details', false),
-            (Icons.check_circle_outline_rounded, 'Handed over', true),
+            (Icons.location_on_outlined, 'Where can we meet?', false),
+            (Icons.photo_camera_outlined, 'Got a clearer photo?', false),
+            (Icons.check_circle_outline_rounded, 'Handed over safely', true),
           ];
 
     return Scaffold(

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Calm, eye-friendly Deep Slate Navy background (`#0F1A2E` -> `#0B1220`)
-/// with zero geometric clutter and zero color banding.
+/// Deep Charcoal background (`#0A0F14`) with a soft top radial ambient teal
+/// glow (`#14B8A6` at `0.14` opacity) and zero geometric clutter.
 class MafqoodGlassBackground extends StatelessWidget {
   const MafqoodGlassBackground({super.key, required this.child});
 
@@ -12,30 +12,38 @@ class MafqoodGlassBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [AppColors.bgTop, AppColors.bgBottom]
-              : const [AppColors.lightBackground, Color(0xFFEAF2FA)],
+    final baseBg = isDark ? AppColors.bgBottom : AppColors.lightBackground;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: baseBg,
+            gradient: RadialGradient(
+              center: const Alignment(0.0, -1.05),
+              radius: 1.2,
+              colors: [
+                AppColors.brandTeal.withValues(alpha: isDark ? 0.14 : 0.08),
+                baseBg.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 1.0],
+            ),
+          ),
         ),
-      ),
-      child: child,
+        child,
+      ],
     );
   }
 }
 
-/// Clean elevated dark-mode panel (`#131D31`) with thin border (`#263554`).
+/// Clean subtle surface panel (`#131B22`) with thin border (`white @ 7%`).
 class MafqoodGlassPanel extends StatelessWidget {
   const MafqoodGlassPanel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
-    this.borderRadius = 16,
+    this.borderRadius = 22,
     this.borderColor,
   });
 
@@ -57,13 +65,6 @@ class MafqoodGlassPanel extends StatelessWidget {
               (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: child,
     );

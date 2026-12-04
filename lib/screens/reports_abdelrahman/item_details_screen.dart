@@ -287,9 +287,10 @@ class ItemDetailsScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
+                          flex: 3,
                           child: SizedBox(
                             height: 52,
-                            child: OutlinedButton.icon(
+                            child: OutlinedButton(
                               onPressed: () {
                                 Navigator.pushNamed(
                                   context,
@@ -298,6 +299,9 @@ class ItemDetailsScreen extends StatelessWidget {
                                 );
                               },
                               style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 foregroundColor: AppColors.tealTextIcon,
                                 side: const BorderSide(
                                   color: AppColors.brandTeal,
@@ -306,23 +310,34 @@ class ItemDetailsScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
-                              icon: const Icon(Icons.edit_outlined, size: 19),
-                              label: Text(
-                                AppStrings.tr(isArabic, 'تعديل', 'Edit'),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.edit_outlined, size: 18),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      AppStrings.tr(isArabic, 'تعديل', 'Edit'),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
-                          flex: 2,
+                          flex: 4,
                           child: SizedBox(
                             height: 52,
-                            child: ElevatedButton.icon(
+                            child: ElevatedButton(
                               onPressed: isResolved
                                   ? null
                                   : () async {
@@ -339,7 +354,7 @@ class ItemDetailsScreen extends StatelessWidget {
                                           content: Text(
                                             AppStrings.tr(
                                               isArabic,
-                                              'تم تحديث الحالة إلى "تم العثور" وإزالة البلاغ من القائمة النشطة',
+                                              'الحمد لله! اتقفل البلاغ واتشال من القائمة والتطابقات',
                                               'Marked as found & removed from active feed',
                                             ),
                                             style: const TextStyle(
@@ -352,6 +367,9 @@ class ItemDetailsScreen extends StatelessWidget {
                                       Navigator.pop(context);
                                     },
                               style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 backgroundColor: isResolved
                                     ? AppColors.foundEmeraldTint
                                         .withValues(alpha: 0.2)
@@ -364,24 +382,34 @@ class ItemDetailsScreen extends StatelessWidget {
                                 ),
                                 elevation: 0,
                               ),
-                              icon: Icon(
-                                isResolved
-                                    ? Icons.verified_rounded
-                                    : Icons.check_circle_outline_rounded,
-                              ),
-                              label: Text(
-                                AppStrings.tr(
-                                  isArabic,
-                                  isResolved
-                                      ? 'تم العثور بالفعل'
-                                      : 'تم العثور عليه',
-                                  isResolved
-                                      ? 'Resolved'
-                                      : 'Mark as Found',
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isResolved
+                                          ? Icons.verified_rounded
+                                          : Icons.check_circle_outline_rounded,
+                                      size: 19,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      AppStrings.tr(
+                                        isArabic,
+                                        isResolved
+                                            ? 'الحاجة رجعت خلاص'
+                                            : 'تم التسليم',
+                                        isResolved ? 'Resolved' : 'Mark Found',
+                                      ),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
