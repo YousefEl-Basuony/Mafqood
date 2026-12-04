@@ -15,7 +15,7 @@ import '../ui/widgets/app_screen_container.dart';
 import '../ui/widgets/mafqood_network_image.dart';
 
 /// Production-grade, adaptive profile screen connected to [AuthRepository]
-/// and [MafqoodRepository], with profile avatar upload and quick Admin access.
+/// and [MafqoodRepository], with profile avatar upload, report filters, and quick actions.
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
 
@@ -23,9 +23,12 @@ class MyProfileScreen extends StatefulWidget {
   State<MyProfileScreen> createState() => _MyProfileScreenState();
 }
 
+enum _ProfileReportFilter { all, active, resolved }
+
 class _MyProfileScreenState extends State<MyProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _uploadingAvatar = false;
+  _ProfileReportFilter _reportFilter = _ProfileReportFilter.all;
 
   Future<void> _pickAndUploadAvatar(bool isArabic, bool isDark) async {
     if (_uploadingAvatar) return;
@@ -125,12 +128,77 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     }
   }
 
+  Future<void> _confirmDeleteReport(
+      BuildContext context,
+      MafqoodRepository repo,
+      ReportItem report,
+      bool isArabic,
+      bool isDark,
+      ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? AppColors.cardSurface : AppColors.lightSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          AppStrings.tr(isArabic, 'حذف البلاغ', 'Delete Report'),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: isDark
+                ? AppColors.textLightHeading
+                : AppColors.textDarkPrimary,
+          ),
+        ),
+        content: Text(
+          AppStrings.tr(
+            isArabic,
+            'هل أنت متأكد من حذف "${report.title}" نهائياً؟',
+            'Are you sure you want to delete "${report.title}"?',
+          ),
+          style: TextStyle(
+            color: isDark
+                ? AppColors.textLightMuted
+                : AppColors.textDarkSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppStrings.tr(isArabic, 'إلغاء', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.deleteRoseText,
+            ),
+            child: Text(
+              AppStrings.tr(isArabic, 'حذف', 'Delete'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await repo.deleteReport(report.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(isArabic, 'تم حذف البلاغ', 'Report deleted'),
+          ),
+        ),
+      );
+    }
+  }
+
   void _logout(BuildContext context) async {
     await context.read<AuthRepository>().signOut();
     if (!context.mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.login,
-      (route) => false,
+          (route) => false,
     );
   }
 
@@ -144,9 +212,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     final user = auth.currentUser;
 
     final titleColor =
-        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
     final subtitleColor =
-        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+    isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
 
     return AppScreenContainer(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -196,6 +264,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               myReports.where((r) => r.status == ReportStatus.found).length;
           final activeCount = myReports.length - resolvedCount;
 
+          final displayedReports = myReports.where((r) {
+            switch (_reportFilter) {
+              case _ProfileReportFilter.all:
+                return true;
+              case _ProfileReportFilter.active:
+                return r.status != ReportStatus.found;
+              case _ProfileReportFilter.resolved:
+                return r.status == ReportStatus.found;
+            }
+          }).toList();
+
           return ListView(
             padding: const EdgeInsets.only(bottom: 108),
             children: [
@@ -238,34 +317,34 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                           .withValues(alpha: 0.16),
                                       child: _uploadingAvatar
                                           ? const Center(
-                                              child: SizedBox(
-                                                width: 22,
-                                                height: 22,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  color:
-                                                      AppColors.tealTextIcon,
-                                                ),
-                                              ),
-                                            )
+                                        child: SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child:
+                                          CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color:
+                                            AppColors.tealTextIcon,
+                                          ),
+                                        ),
+                                      )
                                           : (user?.avatarUrl != null &&
-                                                  user!.avatarUrl!.isNotEmpty)
-                                              ? MafqoodNetworkImage(
-                                                  source: user.avatarUrl!,
-                                                  fit: BoxFit.cover,
-                                                  fallback: const Icon(
-                                                    Icons.person_rounded,
-                                                    size: 32,
-                                                    color:
-                                                        AppColors.tealTextIcon,
-                                                  ),
-                                                )
-                                              : const Icon(
-                                                  Icons.person_rounded,
-                                                  size: 32,
-                                                  color: AppColors.tealTextIcon,
-                                                ),
+                                          user!.avatarUrl!.isNotEmpty)
+                                          ? MafqoodNetworkImage(
+                                        source: user.avatarUrl!,
+                                        fit: BoxFit.cover,
+                                        fallback: const Icon(
+                                          Icons.person_rounded,
+                                          size: 32,
+                                          color:
+                                          AppColors.tealTextIcon,
+                                        ),
+                                      )
+                                          : const Icon(
+                                        Icons.person_rounded,
+                                        size: 32,
+                                        color: AppColors.tealTextIcon,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -329,7 +408,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                           color: AppColors.brandTeal
                                               .withValues(alpha: 0.16),
                                           borderRadius:
-                                              BorderRadius.circular(8),
+                                          BorderRadius.circular(8),
                                         ),
                                         child: Text(
                                           AppStrings.tr(
@@ -428,6 +507,38 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickActionTile(
+                      icon: Icons.auto_awesome_outlined,
+                      label: AppStrings.tr(
+                        isArabic,
+                        'التطابقات الذكية',
+                        'Smart Matches',
+                      ),
+                      titleColor: titleColor,
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(AppRoutes.smartMatches),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickActionTile(
+                      icon: Icons.info_outline_rounded,
+                      label: AppStrings.tr(
+                        isArabic,
+                        'الإعدادات وعن التطبيق',
+                        'Settings & About',
+                      ),
+                      titleColor: titleColor,
+                      onTap: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.settings),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               if (user?.isAdmin == true) ...[
                 AppCard(
                   onTap: () =>
@@ -505,22 +616,59 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (myReports.isEmpty)
+              if (myReports.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _FilterPill(
+                      label: AppStrings.tr(isArabic, 'الكل', 'All'),
+                      selected: _reportFilter == _ProfileReportFilter.all,
+                      isDark: isDark,
+                      onTap: () => setState(
+                            () => _reportFilter = _ProfileReportFilter.all,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      label: AppStrings.tr(isArabic, 'قيد البحث', 'Active'),
+                      selected: _reportFilter == _ProfileReportFilter.active,
+                      isDark: isDark,
+                      onTap: () => setState(
+                            () => _reportFilter = _ProfileReportFilter.active,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      label: AppStrings.tr(isArabic, 'تم العثور', 'Resolved'),
+                      selected: _reportFilter == _ProfileReportFilter.resolved,
+                      isDark: isDark,
+                      onTap: () => setState(
+                            () => _reportFilter = _ProfileReportFilter.resolved,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              if (displayedReports.isEmpty)
                 AppCard(
                   padding: const EdgeInsets.all(20),
                   child: Text(
                     AppStrings.tr(
                       isArabic,
-                      'لا توجد بلاغات مسجلة باسمك حالياً.',
-                      'No reports submitted under your account yet.',
+                      myReports.isEmpty
+                          ? 'لا توجد بلاغات مسجلة باسمك حالياً.'
+                          : 'لا توجد بلاغات في هذا التصنيف.',
+                      myReports.isEmpty
+                          ? 'No reports submitted under your account yet.'
+                          : 'No reports in this filter.',
                     ),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: subtitleColor),
                   ),
                 )
               else
-                ...myReports.asMap().entries.map((entry) {
+                ...displayedReports.asMap().entries.map((entry) {
                   final idx = entry.key;
                   final report = entry.value;
                   final resolved = report.status == ReportStatus.found;
@@ -555,25 +703,25 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               height: 48,
                               decoration: BoxDecoration(
                                 color:
-                                    AppColors.brandTeal.withValues(alpha: 0.14),
+                                AppColors.brandTeal.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: report.imageUrl != null &&
-                                      report.imageUrl!.isNotEmpty
+                                  report.imageUrl!.isNotEmpty
                                   ? MafqoodNetworkImage(
-                                      source: report.imageUrl!,
-                                      fit: BoxFit.cover,
-                                      fallback: Icon(
-                                        _categoryIcon(report.category),
-                                        color: AppColors.tealTextIcon,
-                                        size: 22,
-                                      ),
-                                    )
+                                source: report.imageUrl!,
+                                fit: BoxFit.cover,
+                                fallback: Icon(
+                                  _categoryIcon(report.category),
+                                  color: AppColors.tealTextIcon,
+                                  size: 22,
+                                ),
+                              )
                                   : Icon(
-                                      _categoryIcon(report.category),
-                                      color: AppColors.tealTextIcon,
-                                      size: 22,
-                                    ),
+                                _categoryIcon(report.category),
+                                color: AppColors.tealTextIcon,
+                                size: 22,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -601,10 +749,31 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                     fontSize: 12,
                                   ),
                                 ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: badgeTint.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    AppStrings.statusLabel(
+                                      report.status,
+                                      isArabic,
+                                    ),
+                                    style: TextStyle(
+                                      color: badgeTint,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 4),
                           IconButton(
                             tooltip: AppStrings.tr(isArabic, 'تعديل', 'Edit'),
                             onPressed: () => Navigator.of(context).pushNamed(
@@ -650,25 +819,22 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               icon: const Icon(
                                 Icons.check_circle_outline_rounded,
                                 color: AppColors.foundEmeraldText,
-                                size: 22,
+                                size: 21,
                               ),
                             ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
+                          IconButton(
+                            tooltip: AppStrings.tr(isArabic, 'حذف', 'Delete'),
+                            onPressed: () => _confirmDeleteReport(
+                              context,
+                              repo,
+                              report,
+                              isArabic,
+                              isDark,
                             ),
-                            decoration: BoxDecoration(
-                              color: badgeTint.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              AppStrings.statusLabel(report.status, isArabic),
-                              style: TextStyle(
-                                color: badgeTint,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
-                              ),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.deleteRoseText,
+                              size: 20,
                             ),
                           ),
                         ],
@@ -682,7 +848,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.deleteRoseText,
                   backgroundColor:
-                      AppColors.deleteRoseTint.withValues(alpha: 0.10),
+                  AppColors.deleteRoseTint.withValues(alpha: 0.10),
                   side: BorderSide(
                     color: AppColors.deleteRoseTint.withValues(alpha: 0.45),
                   ),
@@ -719,6 +885,101 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       case ItemCategory.other:
         return Icons.inventory_2_outlined;
     }
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.icon,
+    required this.label,
+    required this.titleColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color titleColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.brandTeal.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.tealTextIcon),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.brandTeal
+              : (isDark ? AppColors.elevatedContainer : AppColors.lightSurface),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? AppColors.brandTeal
+                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: selected
+                ? AppColors.darkContrast
+                : (isDark
+                ? AppColors.textLightMuted
+                : AppColors.textDarkSecondary),
+          ),
+        ),
+      ),
+    );
   }
 }
 
