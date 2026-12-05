@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,12 +10,14 @@ import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../data/local/app_settings_manager.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/services/app_update_service.dart';
 import '../navigation/app_routes.dart';
 import '../screens/login_screen.dart';
 import '../screens/my_profile_screen.dart';
 import '../screens/reports_abdelrahman/home_feed_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
 import '../screens/smart_yousef/smart_matches_screen.dart';
+import '../ui/widgets/app_update_dialog.dart';
 
 /// Main shell with lazy-mounted tabs and a Floating Pill Bottom Bar
 /// featuring a prominent centered quick-report (`+`) button.
@@ -26,6 +31,24 @@ class MainAppShell extends StatefulWidget {
 class _MainAppShellState extends State<MainAppShell> {
   int _currentIndex = 0;
   final Set<int> _mountedTabs = <int>{0};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkAppUpdateOnLaunch());
+    });
+  }
+
+  Future<void> _checkAppUpdateOnLaunch() async {
+    if (!kIsWeb && Platform.environment['FLUTTER_TEST'] == 'true') return;
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (!mounted) return;
+    final updateInfo = await AppUpdateService.instance.checkForUpdate();
+    if (!mounted || updateInfo == null) return;
+    final isArabic = context.read<AppSettingsManager>().isArabic;
+    await AppUpdateDialog.show(context, updateInfo, isArabic: isArabic);
+  }
 
   void _selectTab(int index) {
     if (index < 0 || index > 3) return;

@@ -10,6 +10,8 @@ import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
 import '../../data/local/saved_account_manager.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/app_update_service.dart';
+import '../../ui/widgets/app_update_dialog.dart';
 import '../../ui/widgets/mafqood_glass_background.dart';
 import '../../ui/widgets/mafqood_logo.dart';
 
@@ -152,6 +154,12 @@ class SettingsScreen extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
+                ),
+                Divider(height: 1, color: borderColor),
+                _UpdateCheckTile(
+                  isArabic: isArabic,
+                  titleColor: titleColor,
+                  subtitleColor: subtitleColor,
                 ),
               ],
             ),
@@ -615,6 +623,114 @@ class _TeamMemberItem extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _UpdateCheckTile extends StatefulWidget {
+  const _UpdateCheckTile({
+    required this.isArabic,
+    required this.titleColor,
+    required this.subtitleColor,
+  });
+
+  final bool isArabic;
+  final Color titleColor;
+  final Color subtitleColor;
+
+  @override
+  State<_UpdateCheckTile> createState() => _UpdateCheckTileState();
+}
+
+class _UpdateCheckTileState extends State<_UpdateCheckTile> {
+  bool _checking = false;
+  String _currentVersion = '1.0.0';
+
+  @override
+  void initState() {
+    super.initState();
+    AppUpdateService.instance.getInstalledInfo().then((info) {
+      if (mounted) setState(() => _currentVersion = info.versionName);
+    });
+  }
+
+  Future<void> _checkNow() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      final info = await AppUpdateService.instance.checkForUpdate(manual: true);
+      if (!mounted) return;
+      if (info != null) {
+        await AppUpdateDialog.show(context, info, isArabic: widget.isArabic);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.brandTeal,
+            content: Text(
+              AppStrings.tr(
+                widget.isArabic,
+                'إنت على أحدث نسخة بالفعل (v$_currentVersion)',
+                'You are already on the latest version (v$_currentVersion)',
+              ),
+              style: const TextStyle(
+                color: AppColors.darkContrast,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: _checking ? null : _checkNow,
+      leading: const Icon(
+        Icons.system_update_rounded,
+        color: AppColors.tealTextIcon,
+      ),
+      title: Text(
+        AppStrings.tr(
+          widget.isArabic,
+          'تحديثات التطبيق',
+          'App Updates',
+        ),
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: widget.titleColor,
+        ),
+      ),
+      subtitle: Text(
+        AppStrings.tr(
+          widget.isArabic,
+          'النسخة الحالية v$_currentVersion • فحص تلقائي من GitHub',
+          'Current v$_currentVersion • GitHub Releases OTA',
+        ),
+        style: TextStyle(fontSize: 12, color: widget.subtitleColor),
+      ),
+      trailing: _checking
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.tealTextIcon,
+              ),
+            )
+          : TextButton(
+              onPressed: _checkNow,
+              child: Text(
+                AppStrings.tr(widget.isArabic, 'فحص', 'Check'),
+                style: const TextStyle(
+                  color: AppColors.tealTextIcon,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
     );
   }
 }
