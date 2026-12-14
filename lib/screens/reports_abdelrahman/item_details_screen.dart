@@ -474,7 +474,8 @@ class ItemDetailsScreen extends StatelessWidget {
     );
   }
 
-  void _openFullPhoto(BuildContext context, String source) {
+  void _openFullPhoto(BuildContext context, String source, bool isArabic) {
+    final isFoundPhoto = report.type == ReportType.found;
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
@@ -489,10 +490,58 @@ class ItemDetailsScreen extends StatelessWidget {
                 child: MafqoodNetworkImage(
                   source: source,
                   fit: BoxFit.contain,
+                  blurred: isFoundPhoto,
+                  blurSigma: 18,
                   fallback: _buildIconBox(),
                 ),
               ),
             ),
+            if (isFoundPhoto)
+              Positioned(
+                bottom: 14,
+                left: 14,
+                right: 14,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.blur_on_rounded,
+                          color: AppColors.tealTextIcon,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            AppStrings.tr(
+                              isArabic,
+                              'الصورة مموهة لحماية الحاجة.. اتكلم في الشات للتأكيد',
+                              'Blurred for safety • Verify details in chat',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               top: 8,
               right: 8,
@@ -513,6 +562,7 @@ class ItemDetailsScreen extends StatelessWidget {
 
   Widget _buildHeroHeader(BuildContext context, bool isDark, bool isArabic) {
     final hasImage = report.imageUrl != null && report.imageUrl!.isNotEmpty;
+    final isFoundPhoto = report.type == ReportType.found;
     return Container(
       height: 270,
       width: double.infinity,
@@ -528,10 +578,12 @@ class ItemDetailsScreen extends StatelessWidget {
         children: [
           if (hasImage)
             GestureDetector(
-              onTap: () => _openFullPhoto(context, report.imageUrl!),
+              onTap: () => _openFullPhoto(context, report.imageUrl!, isArabic),
               child: MafqoodNetworkImage(
                 source: report.imageUrl!,
                 fit: BoxFit.cover,
+                blurred: isFoundPhoto,
+                blurSigma: 16,
                 fallback: Center(child: _buildIconBox()),
               ),
             )
@@ -584,12 +636,56 @@ class ItemDetailsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (hasImage && isFoundPhoto)
+                  Positioned(
+                    bottom: 12,
+                    left: 14,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.62),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.blur_on_rounded,
+                              color: AppColors.tealTextIcon,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              AppStrings.tr(
+                                isArabic,
+                                'صورة مموهة',
+                                'Blurred',
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 if (hasImage)
                   Positioned(
                     bottom: 12,
                     right: 14,
                     child: GestureDetector(
-                      onTap: () => _openFullPhoto(context, report.imageUrl!),
+                      onTap: () =>
+                          _openFullPhoto(context, report.imageUrl!, isArabic),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,

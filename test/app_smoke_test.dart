@@ -11,7 +11,9 @@ import 'package:mafqood/data/repositories/auth_repository.dart';
 import 'package:mafqood/data/repositories/mafqood_repository.dart';
 import 'package:mafqood/navigation/main_app_shell.dart';
 import 'package:mafqood/screens/login_screen.dart';
+import 'package:mafqood/screens/reports_abdelrahman/item_details_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/report_item_screen.dart';
+import 'package:mafqood/screens/settings/settings_screen.dart';
 import 'package:mafqood/screens/smart_yousef/admin_dashboard_screen.dart';
 
 Future<Widget> _wrapWithProviders(Widget child, {bool asAdmin = true}) async {
@@ -44,7 +46,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
 
-    expect(find.text('آخر حاجات'), findsOneWidget);
+    expect(find.text('أخر حاجه'), findsOneWidget);
     expect(find.text('كله ›'), findsOneWidget);
     expect(find.byKey(const Key('floating_quick_report_btn')), findsOneWidget);
 
@@ -115,5 +117,59 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('بلاغ حاجة ضاعت منك • مفقود'), findsOneWidget);
     expect(find.text('لاقيت حاجة؟'), findsNothing);
+  });
+
+  testWidgets('SettingsScreen hides Saved Accounts and renders cleanly',
+      (tester) async {
+    await tester.pumpWidget(
+      await _wrapWithProviders(const SettingsScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('الحسابات المحفوظة'), findsNothing);
+  });
+
+  testWidgets('Found report photo stays blurred in details and full zoom',
+      (tester) async {
+    final foundReport = ReportItem(
+      id: 'found_blur_test',
+      title: 'حافظة بطاقات',
+      category: ItemCategory.wallet,
+      color: 'أسود',
+      location: 'مبنى أ',
+      date: DateTime(2026, 12, 14),
+      createdAt: DateTime(2026, 12, 14),
+      description: 'موجودة في الاستعلامات',
+      type: ReportType.found,
+      status: ReportStatus.searching,
+      userId: 'other_user',
+      userName: 'أحمد',
+      imageUrl:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+
+    await tester.pumpWidget(
+      await _wrapWithProviders(ItemDetailsScreen(report: foundReport)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+
+    // Hero image is blurred for Found reports
+    expect(find.byType(ImageFiltered), findsOneWidget);
+    expect(find.text('صورة مموهة'), findsOneWidget);
+
+    // Open full photo zoom dialog and verify blur stays active
+    await tester.tap(find.text('اضغط لتكبير الصورة'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(ImageFiltered),
+      ),
+      findsOneWidget,
+    );
   });
 }

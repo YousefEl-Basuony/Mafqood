@@ -164,8 +164,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   )
                 : AppStrings.tr(
                     isArabic,
-                    'عاش! بلاغك اتنشر والمطابقة الذكية شغالة دلوقتي',
-                    'Report submitted & Smart Matching activated!',
+                    'تمام! بلاغك نزل وهنبعتلك أول ما نلاقي حاجة مطابقة',
+                    'Report posted! We will notify you on any match.',
                   ),
             style: const TextStyle(
               color: AppColors.darkContrast,
