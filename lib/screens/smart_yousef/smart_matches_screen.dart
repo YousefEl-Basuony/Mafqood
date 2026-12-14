@@ -310,6 +310,9 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                           final match = filtered[index];
                           final lostReport = reportsById[match.lostReportId];
                           final foundReport = reportsById[match.foundReportId];
+                          final hasFoundImage =
+                              foundReport?.imageUrl != null &&
+                              foundReport!.imageUrl!.isNotEmpty;
                           final imageUrl =
                               foundReport?.imageUrl ?? lostReport?.imageUrl;
                           final location =
@@ -332,6 +335,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                             child: _MatchItemCard(
                               match: match,
                               imageUrl: imageUrl,
+                              isFoundImage: hasFoundImage,
                               location: location,
                               isArabic: isArabic,
                               onConfirm: match.status == MatchStatus.confirmed
@@ -389,6 +393,7 @@ class _MatchItemCard extends StatelessWidget {
   const _MatchItemCard({
     required this.match,
     required this.imageUrl,
+    required this.isFoundImage,
     required this.location,
     required this.isArabic,
     required this.onConfirm,
@@ -397,6 +402,7 @@ class _MatchItemCard extends StatelessWidget {
 
   final MatchResult match;
   final String? imageUrl;
+  final bool isFoundImage;
   final String location;
   final bool isArabic;
   final VoidCallback? onConfirm;
@@ -439,6 +445,8 @@ class _MatchItemCard extends StatelessWidget {
                       ? MafqoodNetworkImage(
                           source: imageUrl!,
                           fit: BoxFit.cover,
+                          blurred: isFoundImage,
+                          blurSigma: 9,
                           fallback: const Icon(
                             Icons.inventory_2_outlined,
                             color: AppColors.textLightLabel,

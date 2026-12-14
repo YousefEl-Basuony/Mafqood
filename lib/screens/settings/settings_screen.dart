@@ -8,8 +8,6 @@ import 'package:provider/provider.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/local/app_settings_manager.dart';
-import '../../data/local/saved_account_manager.dart';
-import '../../data/repositories/auth_repository.dart';
 import '../../data/services/app_update_service.dart';
 import '../../ui/widgets/app_update_dialog.dart';
 import '../../ui/widgets/mafqood_glass_background.dart';
@@ -21,8 +19,6 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettingsManager>();
-    final savedAccounts = context.watch<SavedAccountManager>();
-    final auth = context.read<AuthRepository>();
     final isArabic = settings.isArabic;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -165,100 +161,6 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             _SectionTitle(
-              title: AppStrings.tr(
-                isArabic,
-                'الحسابات المحفوظة',
-                'Saved Accounts',
-              ),
-              color: subtitleColor,
-            ),
-            const SizedBox(height: 8),
-            _SettingsGroupCard(
-              cardColor: cardColor,
-              borderColor: borderColor,
-              children: savedAccounts.savedAccounts.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final acc = entry.value;
-                final isActive = auth.currentUser?.uid == acc.uid;
-                return Column(
-                  children: [
-                    if (idx > 0) Divider(height: 1, color: borderColor),
-                    ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                        AppColors.brandTeal.withValues(alpha: 0.16),
-                        child: Icon(
-                          acc.isAdmin
-                              ? Icons.admin_panel_settings_outlined
-                              : Icons.person_outline_rounded,
-                          color: AppColors.tealTextIcon,
-                          size: 20,
-                        ),
-                      ),
-                      title: Text(
-                        acc.name,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: titleColor,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${acc.email} • ${acc.isAdmin ? "Admin" : "User"}',
-                        style: TextStyle(fontSize: 11.5, color: subtitleColor),
-                      ),
-                      trailing: isActive
-                          ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.foundEmeraldTint
-                              .withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          AppStrings.tr(isArabic, 'نشط', 'Active'),
-                          style: const TextStyle(
-                            color: AppColors.foundEmeraldText,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      )
-                          : TextButton(
-                        onPressed: () async {
-                          await savedAccounts.setActiveAccount(acc.uid);
-                          await auth.switchUser(acc);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                AppStrings.tr(
-                                  isArabic,
-                                  'تم التبديل إلى ${acc.name}',
-                                  'Switched to ${acc.name}',
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          AppStrings.tr(isArabic, 'تبديل', 'Switch'),
-                          style: const TextStyle(
-                            color: AppColors.tealTextIcon,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 20),
-            _SectionTitle(
               title: AppStrings.tr(isArabic, 'عن تطبيق مفقود', 'About Mafqood'),
               color: subtitleColor,
             ),
@@ -312,8 +214,8 @@ class SettingsScreen extends StatelessWidget {
                           Text(
                             AppStrings.tr(
                               isArabic,
-                              'منصة ذكية للإبلاغ عن المفقودات والمعثورات',
-                              'AI-Powered Lost & Found Ecosystem',
+                              'منصة طلابية للبحث عن المفقودات والمعثورات',
+                              'Campus Lost & Found Platform',
                             ),
                             style: TextStyle(
                               fontSize: 12,
@@ -330,8 +232,8 @@ class SettingsScreen extends StatelessWidget {
                 Text(
                   AppStrings.tr(
                     isArabic,
-                    'تطبيق مفقود هو حل تقني متكامل يهدف لمساعدة الطلاب والمجتمع في استرجاع مقتنياتهم المفقودة بسرعة وأمان، باستخدام خوارزميات المطابقة الذكية لتحليل المواصفات والصور والموقع الجغرافي، مع نظام محادثة آمن يحافظ على خصوصية المستخدمين.',
-                    'Mafqood is a smart community platform built to help people recover lost belongings quickly and securely. It leverages AI-driven Smart Matching across descriptions, categories, and locations, paired with an encrypted Safe Chat to protect user privacy.',
+                    'تطبيق مفقود بيساعد طلبة الكلية والمجتمع يرجعوا حاجاتهم المفقودة بسرعة وأمان، بمطابقة تلقائية للمواصفات والصور والمكان، وشات آمن جوه التطبيق يحافظ على خصوصيتك.',
+                    'Mafqood helps campus students and the community recover lost belongings quickly and safely through automatic matching across details and locations, paired with private in-app Safe Chat.',
                   ),
                   style: TextStyle(
                     fontSize: 12.5,
@@ -345,7 +247,7 @@ class SettingsScreen extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     _FeatureChip(
-                      label: AppStrings.tr(isArabic, 'مطابقة ذكية AI', 'AI Matching'),
+                      label: AppStrings.tr(isArabic, 'مطابقة تلقائية', 'Auto Matching'),
                     ),
                     _FeatureChip(
                       label: AppStrings.tr(isArabic, 'محادثة آمنة', 'Safe Chat'),
@@ -501,16 +403,19 @@ class _SettingsGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: cardColor,
+    return Material(
+      color: cardColor,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
+        side: BorderSide(color: borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
       ),
     );
   }

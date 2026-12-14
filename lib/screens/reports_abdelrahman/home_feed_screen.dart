@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_strings.dart';
+import '../../core/models/app_user.dart';
 import '../../core/models/chat_message.dart';
 import '../../core/models/report_item.dart';
 import '../../core/theme/app_colors.dart';
@@ -37,14 +38,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   Widget build(BuildContext context) {
     final isArabic = context.watch<AppSettingsManager>().isArabic;
     final repository = context.read<MafqoodRepository>();
-    final currentUid = context.watch<AuthRepository>().currentUser?.uid ?? '';
+    final currentUser = context.watch<AuthRepository>().currentUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppScreenContainer(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(
         children: [
-          _buildHeader(context, isArabic, isDark, repository, currentUid),
+          _buildHeader(context, isArabic, isDark, repository, currentUser),
           const SizedBox(height: 10),
           _buildSearchBar(context, isArabic, isDark),
           const SizedBox(height: 10),
@@ -135,21 +136,78 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     bool isArabic,
     bool isDark,
     MafqoodRepository repository,
-    String currentUid,
+    AppUser? currentUser,
   ) {
+    final currentUid = currentUser?.uid ?? '';
+    final fullName = (currentUser?.name ?? '').trim();
+    final firstName = fullName.isNotEmpty
+        ? fullName.split(RegExp(r'\s+')).first
+        : AppStrings.tr(isArabic, 'يا بطل', 'Friend');
+    final avatarUrl = currentUser?.avatarUrl;
+
     return Row(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: AppColors.tealTextIcon,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.location_on_outlined,
-            color: AppColors.darkContrast,
-            size: 24,
+        GestureDetector(
+          onTap: () {
+            if (widget.onNavigateTab != null) {
+              widget.onNavigateTab!(3);
+            } else {
+              Navigator.pushNamed(context, AppRoutes.myProfile);
+            }
+          },
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.tealTextIcon.withValues(alpha: 0.7),
+                    width: 1.8,
+                  ),
+                ),
+                child: ClipOval(
+                  child: MafqoodNetworkImage(
+                    source: avatarUrl,
+                    width: 42,
+                    height: 42,
+                    fit: BoxFit.cover,
+                    fallback: CircleAvatar(
+                      backgroundColor: isDark
+                          ? AppColors.elevatedContainer
+                          : AppColors.lightSurfaceVariant,
+                      child: Text(
+                        firstName.isNotEmpty ? firstName[0].toUpperCase() : 'م',
+                        style: const TextStyle(
+                          color: AppColors.tealTextIcon,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: AppColors.foundEmeraldTint,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark ? AppColors.bgBottom : AppColors.lightBackground,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: 12),
@@ -160,32 +218,26 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'مفقود',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: isDark
-                            ? AppColors.tealTextIcon
-                            : AppColors.brandCyanTeal,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      ' • Mafqood',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  AppStrings.tr(
+                    isArabic,
+                    'أهلاً، $firstName 👋',
+                    'Hey, $firstName 👋',
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isDark
+                        ? AppColors.textLightHeading
+                        : AppColors.textDarkPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16.5,
+                  ),
                 ),
               ),
               Text(
                 AppStrings.tr(
                   isArabic,
-                  'بندوّر معاك على كل حاجة ضاعت',
-                  'Smart Lost & Found Finder',
+                  'نوّرت مفقود.. دوّر على حاجتك بسهولة',
+                  'Find & report lost items easily',
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -310,7 +362,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     return Row(
       children: [
         Text(
-          AppStrings.tr(isArabic, 'آخر حاجات', 'Recent Items'),
+          AppStrings.tr(isArabic, 'أخر حاجه', 'Recent Items'),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary,
             fontWeight: FontWeight.w700,
@@ -428,7 +480,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         children: [
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(isArabic, 'حاجات ضايعة', 'Lost Items'),
+              label: AppStrings.tr(isArabic, 'مفقود', 'Lost Items'),
               isSelected: _selectedType == ReportType.lost,
               isDark: isDark,
               activeGradient: const [
@@ -441,7 +493,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           const SizedBox(width: 4),
           Expanded(
             child: _SegmentButton(
-              label: AppStrings.tr(isArabic, 'حاجات لاقوها', 'Found Items'),
+              label: AppStrings.tr(isArabic, 'معثور عليه', 'Found Something'),
               isSelected: _selectedType == ReportType.found,
               isDark: isDark,
               activeGradient: const [
@@ -668,6 +720,8 @@ class _FeedReportCard extends StatelessWidget {
                   ? MafqoodNetworkImage(
                       source: report.imageUrl!,
                       fit: BoxFit.cover,
+                      blurred: report.type == ReportType.found,
+                      blurSigma: 9,
                       fallback: Icon(
                         _categoryIcon(report.category),
                         size: 32,

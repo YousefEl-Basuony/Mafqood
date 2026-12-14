@@ -388,6 +388,8 @@ class _SearchResultCard extends StatelessWidget {
                   ? MafqoodNetworkImage(
                       source: report.imageUrl!,
                       fit: BoxFit.cover,
+                      blurred: report.type == ReportType.found,
+                      blurSigma: 9,
                       fallback: Icon(
                         _categoryIcon(report.category),
                         size: 30,

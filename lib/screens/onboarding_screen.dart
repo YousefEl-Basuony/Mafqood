@@ -24,23 +24,23 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _OnboardingPageData(
       icon: Icons.add_location_alt_rounded,
       accentColor: AppColors.tealTextIcon,
-      title: 'بلّغ عن مفقوداتك بسهولة',
+      title: 'ضاع منك حاجة؟ بلّغ في ثواني',
       description:
-          'أضف تفاصيل الغرض المفقود ومكان فقدانه وصورته في ثوانٍ ليصل بلاغك للمجتمع فوراً.',
+          'اكتب مواصفات الحاجة ومكانها وارفع صورتها عشان كل زمايلك في الكلية يشوفوها بسرعة.',
     ),
     _OnboardingPageData(
       icon: Icons.volunteer_activism_rounded,
       accentColor: AppColors.brandTeal,
-      title: 'ساعد غيرك يلاقي حاجته',
+      title: 'لاقيت حاجة في الكلية؟',
       description:
-          'عند عثورك على أي غرض، شارك بلاغاً سريعاً وساعد أصحاب المفقودات في الوصول إليه.',
+          'نزّل بلاغ سريع وساعد صاحبها يوصلها ويرجّعها بأمان.',
     ),
     _OnboardingPageData(
       icon: Icons.verified_user_rounded,
       accentColor: AppColors.foundEmeraldText,
-      title: 'تواصل بأمان وسرعة',
+      title: 'تواصل بأمان من غير رقمك',
       description:
-          'تواصل مع الطرف الآخر عبر محادثة آمنة وموثوقة دون مشاركة بياناتك الشخصية قبل التأكد.',
+          'اتكلم مع الطرف التاني جوه شات التطبيق الآمن واتفقوا على التسليم من غير ما تشارك بياناتك.',
     ),
   ];
 
