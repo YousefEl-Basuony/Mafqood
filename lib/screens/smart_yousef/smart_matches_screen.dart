@@ -312,7 +312,8 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                           final foundReport = reportsById[match.foundReportId];
                           final hasFoundImage =
                               foundReport?.imageUrl != null &&
-                              foundReport!.imageUrl!.isNotEmpty;
+                              foundReport!.imageUrl!.isNotEmpty &&
+                              foundReport.shouldBlurPhoto;
                           final imageUrl =
                               foundReport?.imageUrl ?? lostReport?.imageUrl;
                           final location =

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/models/report_item.dart';
-import '../screens/login_screen.dart';
-import '../screens/my_profile_screen.dart';
-import '../screens/onboarding_screen.dart';
-import '../screens/register_screen.dart';
-import '../screens/splash_screen.dart';
+import '../screens/auth_profile_mahmoud/login_screen.dart';
+import '../screens/auth_profile_mahmoud/my_profile_screen.dart';
+import '../screens/auth_profile_mahmoud/onboarding_screen.dart';
+import '../screens/auth_profile_mahmoud/register_screen.dart';
+import '../screens/auth_profile_mahmoud/splash_screen.dart';
 import '../screens/reports_abdelrahman/home_feed_screen.dart';
 import '../screens/reports_abdelrahman/item_details_screen.dart';
 import '../screens/reports_abdelrahman/report_item_screen.dart';

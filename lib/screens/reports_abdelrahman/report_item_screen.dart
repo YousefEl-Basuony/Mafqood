@@ -39,6 +39,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   DateTime _selectedDate = DateTime.now();
   String? _pickedImageName;
   String? _uploadedImageUrl;
+  bool _blurImage = true;
   bool _isUploadingImage = false;
   bool _isSubmitting = false;
   final _picker = ImagePicker();
@@ -58,6 +59,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       _locationController.text = existing.location;
       _descriptionController.text = existing.description;
       _uploadedImageUrl = existing.imageUrl;
+      _blurImage = existing.type == ReportType.found ? existing.blurImage : true;
       if (existing.imageUrl != null && existing.imageUrl!.isNotEmpty) {
         _pickedImageName = 'صورة حالية';
       }
@@ -125,6 +127,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           location: _locationController.text.trim(),
           date: _selectedDate,
           imageUrl: _uploadedImageUrl,
+          blurImage: _selectedType == ReportType.found ? _blurImage : false,
         );
         await repo.updateReport(updated);
       } else {
@@ -142,6 +145,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
           location: _locationController.text.trim(),
           date: _selectedDate,
           imageUrl: _uploadedImageUrl,
+          blurImage: _selectedType == ReportType.found ? _blurImage : false,
           status: ReportStatus.searching,
           isApproved: true,
           createdAt: DateTime.now(),
@@ -434,6 +438,10 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                         ),
                         const SizedBox(height: 14),
                         _buildImageUploadBox(isArabic, isDark),
+                        if (_selectedType == ReportType.found) ...[
+                          const SizedBox(height: 10),
+                          _buildBlurToggleTile(isArabic, isDark),
+                        ],
                       ],
                     ),
                   ),
@@ -489,6 +497,54 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBlurToggleTile(bool isArabic, bool isDark) {
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final bgColor =
+        isDark ? AppColors.elevatedContainer : AppColors.lightBackground;
+    final titleColor =
+        isDark ? AppColors.textLightHeading : AppColors.textDarkPrimary;
+    final mutedColor =
+        isDark ? AppColors.textLightMuted : AppColors.textDarkSecondary;
+
+    return Material(
+      color: bgColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile.adaptive(
+        value: _blurImage,
+        onChanged: (val) => setState(() => _blurImage = val),
+        activeThumbColor: AppColors.brandTeal,
+        secondary: const Icon(
+          Icons.blur_on_rounded,
+          color: AppColors.tealTextIcon,
+        ),
+        title: Text(
+          AppStrings.tr(
+            isArabic,
+            'تمويه الصورة (Blur) للحماية',
+            'Blur photo for privacy',
+          ),
+          style: TextStyle(
+            color: titleColor,
+            fontWeight: FontWeight.w700,
+            fontSize: 13.5,
+          ),
+        ),
+        subtitle: Text(
+          AppStrings.tr(
+            isArabic,
+            'شغّله لحماية التفاصيل. لو بترفع كارنيه وعاوز يتعرف بسهولة ممكن تطفيه.',
+            'Hides details by default. Turn off for ID cards if needed.',
+          ),
+          style: TextStyle(fontSize: 11.5, color: mutedColor),
+        ),
       ),
     );
   }
@@ -1084,7 +1140,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_categoryIcon(category), size: 16, color: fg),
+                Icon(AppStrings.categoryIcon(category), size: 16, color: fg),
                 const SizedBox(width: 6),
                 Text(
                   AppStrings.categoryLabel(category, isArabic),
@@ -1100,23 +1156,6 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         );
       }).toList(),
     );
-  }
-
-  IconData _categoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.wallet:
-        return Icons.account_balance_wallet_outlined;
-      case ItemCategory.phone:
-        return Icons.smartphone_outlined;
-      case ItemCategory.keys:
-        return Icons.vpn_key_outlined;
-      case ItemCategory.bag:
-        return Icons.backpack_outlined;
-      case ItemCategory.cards:
-        return Icons.credit_card_outlined;
-      case ItemCategory.other:
-        return Icons.inventory_2_outlined;
-    }
   }
 
   Future<void> _showPhotoSourceSheet(bool isArabic, bool isDark) async {
@@ -1246,6 +1285,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                       width: double.infinity,
                       height: 170,
                       fit: BoxFit.cover,
+                      blurred: _selectedType == ReportType.found && _blurImage,
+                      blurSigma: 12,
                       fallback: const SizedBox(
                         height: 120,
                         child: Center(

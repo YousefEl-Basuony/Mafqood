@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_colors.dart';
-import '../navigation/app_routes.dart';
-import '../ui/widgets/mafqood_glass_background.dart';
+import '../../core/theme/app_colors.dart';
+import '../../navigation/app_routes.dart';
+import '../../ui/widgets/mafqood_glass_background.dart';
 
 /// Three-page RTL onboarding walkthrough introducing Mafqood's core features
 /// with floating icon animations and smooth page transitions.

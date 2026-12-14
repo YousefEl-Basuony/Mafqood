@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../core/localization/app_strings.dart';
-import '../core/models/report_item.dart';
-import '../core/theme/app_colors.dart';
-import '../data/local/app_settings_manager.dart';
-import '../data/local/saved_account_manager.dart';
-import '../data/repositories/auth_repository.dart';
-import '../data/repositories/mafqood_repository.dart';
-import '../navigation/app_routes.dart';
-import '../ui/widgets/app_card.dart';
-import '../ui/widgets/app_screen_container.dart';
-import '../ui/widgets/mafqood_network_image.dart';
+import '../../core/localization/app_strings.dart';
+import '../../core/models/report_item.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/local/app_settings_manager.dart';
+import '../../data/local/saved_account_manager.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/mafqood_repository.dart';
+import '../../navigation/app_routes.dart';
+import '../../ui/widgets/app_card.dart';
+import '../../ui/widgets/app_screen_container.dart';
+import '../../ui/widgets/mafqood_network_image.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
@@ -1156,13 +1156,13 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                                 source: report.imageUrl!,
                                 fit: BoxFit.cover,
                                 fallback: Icon(
-                                  _categoryIcon(report.category),
+                                  AppStrings.categoryIcon(report.category),
                                   color: AppColors.tealTextIcon,
                                   size: 22,
                                 ),
                               )
                                   : Icon(
-                                _categoryIcon(report.category),
+                                AppStrings.categoryIcon(report.category),
                                 color: AppColors.tealTextIcon,
                                 size: 22,
                               ),
@@ -1312,23 +1312,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         },
       ),
     );
-  }
-
-  IconData _categoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.wallet:
-        return Icons.account_balance_wallet_outlined;
-      case ItemCategory.phone:
-        return Icons.smartphone_outlined;
-      case ItemCategory.keys:
-        return Icons.vpn_key_outlined;
-      case ItemCategory.bag:
-        return Icons.backpack_outlined;
-      case ItemCategory.cards:
-        return Icons.credit_card_outlined;
-      case ItemCategory.other:
-        return Icons.inventory_2_outlined;
-    }
   }
 }
 

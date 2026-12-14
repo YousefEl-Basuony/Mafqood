@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_colors.dart';
-import '../data/repositories/auth_repository.dart';
-import '../navigation/app_routes.dart';
-import '../ui/widgets/mafqood_glass_background.dart';
-import '../ui/widgets/mafqood_logo.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../navigation/app_routes.dart';
+import '../../ui/widgets/mafqood_glass_background.dart';
+import '../../ui/widgets/mafqood_logo.dart';
 
 /// Initial splash screen displaying the Mafqood logo and Arabic/English titles
 /// with pulsing emblem and smooth staggered entrance before [OnboardingScreen].

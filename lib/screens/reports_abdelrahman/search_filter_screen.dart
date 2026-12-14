@@ -388,16 +388,16 @@ class _SearchResultCard extends StatelessWidget {
                   ? MafqoodNetworkImage(
                       source: report.imageUrl!,
                       fit: BoxFit.cover,
-                      blurred: report.type == ReportType.found,
+                      blurred: report.shouldBlurPhoto,
                       blurSigma: 9,
                       fallback: Icon(
-                        _categoryIcon(report.category),
+                        AppStrings.categoryIcon(report.category),
                         size: 30,
                         color: Colors.white,
                       ),
                     )
                   : Icon(
-                      _categoryIcon(report.category),
+                      AppStrings.categoryIcon(report.category),
                       size: 30,
                       color: Colors.white,
                     ),
@@ -472,22 +472,5 @@ class _SearchResultCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  IconData _categoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.wallet:
-        return Icons.account_balance_wallet_outlined;
-      case ItemCategory.phone:
-        return Icons.smartphone_outlined;
-      case ItemCategory.keys:
-        return Icons.vpn_key_outlined;
-      case ItemCategory.bag:
-        return Icons.backpack_outlined;
-      case ItemCategory.cards:
-        return Icons.credit_card_outlined;
-      case ItemCategory.other:
-        return Icons.inventory_2_outlined;
-    }
   }
 }
