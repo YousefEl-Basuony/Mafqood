@@ -340,3 +340,7 @@ flowchart TD
     Check -->|No| End(("End"))
     Notify --> End
 ```
+
+### 10. الترخيص (License)
+هذا المشروع مرخّص تحت رخصة **MIT License** — راجع ملف [LICENSE](LICENSE) لمزيد من التفاصيل.
+
