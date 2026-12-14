@@ -141,6 +141,7 @@ class AppTheme {
         error: AppColors.lostRed,
       ),
       scaffoldBackgroundColor: AppColors.navyDeep,
+      canvasColor: AppColors.bgBottom,
     );
 
     final textTheme = base.textTheme

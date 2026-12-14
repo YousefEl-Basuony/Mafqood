@@ -83,6 +83,7 @@ class _SplashScreenState extends State<SplashScreen>
       child: Scaffold(
         backgroundColor: AppColors.bgBottom,
         body: MafqoodGlassBackground(
+          forceDark: true,
           child: SafeArea(
             child: FadeTransition(
               opacity: _fadeAnimation,

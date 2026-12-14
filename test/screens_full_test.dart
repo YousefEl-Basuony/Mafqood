@@ -5,11 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mafqood/core/data/mock_data_provider.dart';
 import 'package:mafqood/core/models/report_item.dart';
+import 'package:mafqood/core/theme/app_colors.dart';
 import 'package:mafqood/data/local/app_settings_manager.dart';
 import 'package:mafqood/data/local/saved_account_manager.dart';
 import 'package:mafqood/data/repositories/auth_repository.dart';
 import 'package:mafqood/data/repositories/mafqood_repository.dart';
+import 'package:mafqood/navigation/app_router.dart';
+import 'package:mafqood/screens/auth_profile_mahmoud/login_screen.dart';
 import 'package:mafqood/screens/auth_profile_mahmoud/my_profile_screen.dart';
+import 'package:mafqood/ui/widgets/mafqood_glass_background.dart';
 import 'package:mafqood/screens/auth_profile_mahmoud/onboarding_screen.dart';
 import 'package:mafqood/screens/auth_profile_mahmoud/register_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/home_feed_screen.dart';
@@ -165,5 +169,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TabBar), findsOneWidget);
     expect(find.text('لوحة الإدارة'), findsOneWidget);
+  });
+
+  testWidgets('Sign out clears session and opens dark LoginScreen cleanly',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettingsManager();
+    final saved = SavedAccountManager();
+    await Future.wait([settings.load(), saved.load()]);
+    await settings.toggleDarkMode(false); // Even if Light Mode was active!
+
+    final auth = FakeAuthRepository(initialUser: MockDataProvider.demoUsers.first);
+    final repo = FakeMafqoodRepository();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: saved),
+          Provider<AuthRepository>.value(value: auth),
+          Provider<MafqoodRepository>.value(value: repo),
+        ],
+        child: MaterialApp(
+          theme: ThemeData.light(),
+          darkTheme: ThemeData.dark(),
+          themeMode: settings.themeMode,
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          home: const MyProfileScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final signOutBtn = find.text('تسجيل الخروج');
+    await tester.scrollUntilVisible(
+      signOutBtn,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(signOutBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(auth.currentUser, isNull);
+    expect(saved.activeUid, isNull);
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    // Ensure LoginScreen panel stays Dark (not white) even in Light Mode.
+    final panel = tester.widget<MafqoodGlassPanel>(find.byType(MafqoodGlassPanel));
+    expect(panel.forceDark, isTrue);
+    final panelContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(MafqoodGlassPanel),
+        matching: find.byType(Container),
+      ).first,
+    );
+    final decoration = panelContainer.decoration as BoxDecoration;
+    expect(decoration.color, AppColors.cardSurface);
   });
 }

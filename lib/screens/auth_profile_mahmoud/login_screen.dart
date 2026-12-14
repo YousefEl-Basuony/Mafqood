@@ -198,6 +198,7 @@ class _LoginScreenState extends State<LoginScreen>
       child: Scaffold(
         backgroundColor: AppColors.bgBottom,
         body: MafqoodGlassBackground(
+          forceDark: true,
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -269,6 +270,7 @@ class _LoginScreenState extends State<LoginScreen>
                         0.25,
                         0.85,
                         MafqoodGlassPanel(
+                          forceDark: true,
                           padding: const EdgeInsets.all(18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
