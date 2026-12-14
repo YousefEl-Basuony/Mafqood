@@ -623,13 +623,15 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
-    await setPresence(isOnline: false);
+    unawaited(setPresence(isOnline: false));
+    _cachedUser = null;
     try {
       if (_googleInitialized) {
-        await _googleSignIn.signOut();
+        await _googleSignIn.signOut().timeout(const Duration(seconds: 2));
       }
     } catch (_) {}
-    await _auth.signOut();
-    _cachedUser = null;
+    try {
+      await _auth.signOut().timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 }

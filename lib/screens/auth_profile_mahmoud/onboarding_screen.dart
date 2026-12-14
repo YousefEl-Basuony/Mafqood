@@ -86,6 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       child: Scaffold(
         backgroundColor: AppColors.bgBottom,
         body: MafqoodGlassBackground(
+          forceDark: true,
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),

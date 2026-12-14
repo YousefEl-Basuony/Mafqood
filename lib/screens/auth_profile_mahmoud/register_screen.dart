@@ -344,6 +344,7 @@ class _RegisterScreenState extends State<RegisterScreen>
           scrolledUnderElevation: 0,
         ),
         body: MafqoodGlassBackground(
+          forceDark: true,
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -417,6 +418,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                           0.2,
                           0.75,
                           MafqoodGlassPanel(
+                            forceDark: true,
                             padding: const EdgeInsets.all(18),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,

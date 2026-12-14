@@ -62,6 +62,13 @@ class SavedAccountManager extends ChangeNotifier {
     await prefs.setString(_keyActiveUid, uid);
   }
 
+  Future<void> clearActiveAccount() async {
+    _activeUid = null;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyActiveUid);
+  }
+
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(

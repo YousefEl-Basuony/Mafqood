@@ -26,6 +26,7 @@ enum _ProfileReportFilter { all, active, resolved }
 class _MyProfileScreenState extends State<MyProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _uploadingAvatar = false;
+  bool _signingOut = false;
   _ProfileReportFilter _reportFilter = _ProfileReportFilter.all;
 
   static const _departments = [
@@ -598,13 +599,26 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     }
   }
 
-  void _logout(BuildContext context) async {
-    await context.read<AuthRepository>().signOut();
-    if (!context.mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.login,
-          (route) => false,
-    );
+  Future<void> _logout(BuildContext context) async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    final auth = context.read<AuthRepository>();
+    final saved = context.read<SavedAccountManager>();
+    final navigator = Navigator.of(context, rootNavigator: true);
+    try {
+      await Future.wait([
+        auth.signOut(),
+        saved.clearActiveAccount(),
+      ]);
+    } finally {
+      if (mounted) {
+        setState(() => _signingOut = false);
+      }
+      navigator.pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (route) => false,
+      );
+    }
   }
 
   @override
@@ -1288,7 +1302,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 }),
               const SizedBox(height: 16),
               OutlinedButton.icon(
-                onPressed: () => _logout(context),
+                onPressed: _signingOut ? null : () => _logout(context),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.deleteRoseText,
                   backgroundColor:
@@ -1301,7 +1315,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded),
+                icon: _signingOut
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.deleteRoseText,
+                        ),
+                      )
+                    : const Icon(Icons.logout_rounded),
                 label: Text(
                   AppStrings.tr(isArabic, 'تسجيل الخروج', 'Sign Out'),
                   style: const TextStyle(fontWeight: FontWeight.w700),
