@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../models/report_item.dart';
 
 /// Bilingual (Egyptian Arabic / English) UI string helper for Mafqood.
@@ -53,6 +55,23 @@ class AppStrings {
         return isArabic ? 'بطاقات' : 'Cards';
       case ItemCategory.other:
         return isArabic ? 'أخرى' : 'Other';
+    }
+  }
+
+  static IconData categoryIcon(ItemCategory category) {
+    switch (category) {
+      case ItemCategory.wallet:
+        return Icons.account_balance_wallet_outlined;
+      case ItemCategory.phone:
+        return Icons.smartphone_outlined;
+      case ItemCategory.keys:
+        return Icons.vpn_key_outlined;
+      case ItemCategory.bag:
+        return Icons.backpack_outlined;
+      case ItemCategory.cards:
+        return Icons.credit_card_outlined;
+      case ItemCategory.other:
+        return Icons.inventory_2_outlined;
     }
   }
 

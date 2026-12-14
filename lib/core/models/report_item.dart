@@ -21,6 +21,7 @@ class ReportItem {
     required this.location,
     required this.date,
     this.imageUrl,
+    this.blurImage = true,
     this.status = ReportStatus.searching,
     this.isApproved = true,
     required this.createdAt,
@@ -37,19 +38,24 @@ class ReportItem {
   final String location;
   final DateTime date;
   final String? imageUrl;
+  final bool blurImage;
   final ReportStatus status;
   final bool isApproved;
   final DateTime createdAt;
 
+  /// Only found-item photos with blur enabled should be blurred in UI.
+  bool get shouldBlurPhoto => type == ReportType.found && blurImage;
+
   factory ReportItem.fromMap(Map<String, dynamic> map, {String? docId}) {
+    final parsedType = ReportType.values.firstWhere(
+      (e) => e.name == map['type'],
+      orElse: () => ReportType.lost,
+    );
     return ReportItem(
       id: (map['id'] as String?) ?? docId ?? '',
       userId: (map['userId'] as String?) ?? '',
       userName: (map['userName'] as String?) ?? '',
-      type: ReportType.values.firstWhere(
-        (e) => e.name == map['type'],
-        orElse: () => ReportType.lost,
-      ),
+      type: parsedType,
       category: ItemCategory.values.firstWhere(
         (e) => e.name == map['category'],
         orElse: () => ItemCategory.other,
@@ -60,6 +66,7 @@ class ReportItem {
       location: (map['location'] as String?) ?? '',
       date: _parseDate(map['date']),
       imageUrl: map['imageUrl'] as String?,
+      blurImage: (map['blurImage'] as bool?) ?? (parsedType == ReportType.found),
       status: ReportStatus.values.firstWhere(
         (e) => e.name == map['status'],
         orElse: () => ReportStatus.searching,
@@ -82,6 +89,7 @@ class ReportItem {
       'location': location,
       'date': date.toIso8601String(),
       'imageUrl': imageUrl,
+      'blurImage': blurImage,
       'status': status.name,
       'isApproved': isApproved,
       'createdAt': createdAt.toIso8601String(),
@@ -100,6 +108,7 @@ class ReportItem {
     String? location,
     DateTime? date,
     String? imageUrl,
+    bool? blurImage,
     ReportStatus? status,
     bool? isApproved,
     DateTime? createdAt,
@@ -116,6 +125,7 @@ class ReportItem {
       location: location ?? this.location,
       date: date ?? this.date,
       imageUrl: imageUrl ?? this.imageUrl,
+      blurImage: blurImage ?? this.blurImage,
       status: status ?? this.status,
       isApproved: isApproved ?? this.isApproved,
       createdAt: createdAt ?? this.createdAt,

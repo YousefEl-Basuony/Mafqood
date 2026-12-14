@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_colors.dart';
-import '../data/local/saved_account_manager.dart';
-import '../data/repositories/auth_repository.dart';
-import '../navigation/app_routes.dart';
-import '../ui/widgets/google_logo_icon.dart';
-import '../ui/widgets/mafqood_glass_background.dart';
-import '../ui/widgets/mafqood_logo.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/local/saved_account_manager.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../navigation/app_routes.dart';
+import '../../ui/widgets/google_logo_icon.dart';
+import '../../ui/widgets/mafqood_glass_background.dart';
+import '../../ui/widgets/mafqood_logo.dart';
 
 /// Arabic RTL login screen with staggered entrance animations and navigation
 /// to [MyProfileScreen] or [RegisterScreen].

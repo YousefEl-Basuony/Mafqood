@@ -720,16 +720,16 @@ class _FeedReportCard extends StatelessWidget {
                   ? MafqoodNetworkImage(
                       source: report.imageUrl!,
                       fit: BoxFit.cover,
-                      blurred: report.type == ReportType.found,
+                      blurred: report.shouldBlurPhoto,
                       blurSigma: 9,
                       fallback: Icon(
-                        _categoryIcon(report.category),
+                        AppStrings.categoryIcon(report.category),
                         size: 32,
                         color: Colors.white,
                       ),
                     )
                   : Icon(
-                      _categoryIcon(report.category),
+                      AppStrings.categoryIcon(report.category),
                       size: 32,
                       color: Colors.white,
                     ),
@@ -834,23 +834,6 @@ class _FeedReportCard extends StatelessWidget {
         return const [Color(0xFF3B4D6B), Color(0xFF2A9D8F)];
       case ItemCategory.other:
         return const [Color(0xFF263348), Color(0xFF2A9D8F)];
-    }
-  }
-
-  IconData _categoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.wallet:
-        return Icons.account_balance_wallet_outlined;
-      case ItemCategory.phone:
-        return Icons.smartphone_outlined;
-      case ItemCategory.keys:
-        return Icons.vpn_key_outlined;
-      case ItemCategory.bag:
-        return Icons.backpack_outlined;
-      case ItemCategory.cards:
-        return Icons.credit_card_outlined;
-      case ItemCategory.other:
-        return Icons.inventory_2_outlined;
     }
   }
 }

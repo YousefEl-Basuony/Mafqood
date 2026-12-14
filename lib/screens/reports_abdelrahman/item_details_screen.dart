@@ -475,7 +475,7 @@ class ItemDetailsScreen extends StatelessWidget {
   }
 
   void _openFullPhoto(BuildContext context, String source, bool isArabic) {
-    final isFoundPhoto = report.type == ReportType.found;
+    final isFoundPhoto = report.shouldBlurPhoto;
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
@@ -562,7 +562,7 @@ class ItemDetailsScreen extends StatelessWidget {
 
   Widget _buildHeroHeader(BuildContext context, bool isDark, bool isArabic) {
     final hasImage = report.imageUrl != null && report.imageUrl!.isNotEmpty;
-    final isFoundPhoto = report.type == ReportType.found;
+    final isFoundPhoto = report.shouldBlurPhoto;
     return Container(
       height: 270,
       width: double.infinity,
@@ -742,7 +742,7 @@ class ItemDetailsScreen extends StatelessWidget {
         border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
       child: Icon(
-        _categoryIcon(report.category),
+        AppStrings.categoryIcon(report.category),
         size: 46,
         color: Colors.white,
       ),
@@ -763,23 +763,6 @@ class ItemDetailsScreen extends StatelessWidget {
         return const [Color(0xFF2B3A55), Color(0xFF1E5E59)];
       case ItemCategory.other:
         return const [Color(0xFF1E293B), Color(0xFF1E5E59)];
-    }
-  }
-
-  IconData _categoryIcon(ItemCategory category) {
-    switch (category) {
-      case ItemCategory.wallet:
-        return Icons.account_balance_wallet_outlined;
-      case ItemCategory.phone:
-        return Icons.smartphone_outlined;
-      case ItemCategory.keys:
-        return Icons.vpn_key_outlined;
-      case ItemCategory.bag:
-        return Icons.backpack_outlined;
-      case ItemCategory.cards:
-        return Icons.credit_card_outlined;
-      case ItemCategory.other:
-        return Icons.inventory_2_outlined;
     }
   }
 }
