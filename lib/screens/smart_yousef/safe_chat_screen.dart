@@ -56,6 +56,7 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
   Timer? _recordTimer;
   String? _recordingPath;
   String? _lastMarkedUnreadId;
+  int _streamRetryKey = 0;
 
   @override
   void initState() {
@@ -878,20 +879,39 @@ class _SafeChatScreenState extends State<SafeChatScreen> {
             ),
             Expanded(
               child: StreamBuilder<List<ChatMessage>>(
+                key: ValueKey(_streamRetryKey),
                 stream: repo.watchMessages(widget.chatId),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(
-                          AppStrings.tr(
-                            isArabic,
-                            'تعذر تحميل الرسائل: ${snapshot.error}',
-                            'Could not load messages: ${snapshot.error}',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: mutedColor),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.tr(
+                                isArabic,
+                                'تعذر تحميل الرسائل: ${snapshot.error}',
+                                'Could not load messages: ${snapshot.error}',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: mutedColor),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  setState(() => _streamRetryKey++),
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: Text(
+                                AppStrings.tr(
+                                  isArabic,
+                                  'إعادة المحاولة',
+                                  'Retry',
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

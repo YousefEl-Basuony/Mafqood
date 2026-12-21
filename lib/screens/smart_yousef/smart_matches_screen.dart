@@ -24,8 +24,21 @@ class SmartMatchesScreen extends StatefulWidget {
 }
 
 class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
-  bool _showConfirmedOnly = false;
+  bool _showRequestsOnly = false;
   bool _recomputing = false;
+
+  void _showSnack(BuildContext context, String text) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.unreadCardSurface,
+        content: Text(
+          text,
+          style: const TextStyle(color: AppColors.textLightHeading),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -148,7 +161,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                     AnimatedAlign(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      alignment: _showConfirmedOnly
+                      alignment: _showRequestsOnly
                           ? AlignmentDirectional.centerEnd
                           : AlignmentDirectional.centerStart,
                       child: FractionallySizedBox(
@@ -171,7 +184,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                         Expanded(
                           child: GestureDetector(
                             onTap: () =>
-                                setState(() => _showConfirmedOnly = false),
+                                setState(() => _showRequestsOnly = false),
                             behavior: HitTestBehavior.opaque,
                             child: Center(
                               child: Text(
@@ -183,7 +196,7 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
-                                  color: !_showConfirmedOnly
+                                  color: !_showRequestsOnly
                                       ? AppColors.darkContrast
                                       : mutedColor,
                                 ),
@@ -194,19 +207,19 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                         Expanded(
                           child: GestureDetector(
                             onTap: () =>
-                                setState(() => _showConfirmedOnly = true),
+                                setState(() => _showRequestsOnly = true),
                             behavior: HitTestBehavior.opaque,
                             child: Center(
                               child: Text(
                                 AppStrings.tr(
                                   isArabic,
-                                  'تم التأكيد',
-                                  'Confirmed',
+                                  'طلبات الاستلام',
+                                  'Claim Requests',
                                 ),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
-                                  color: _showConfirmedOnly
+                                  color: _showRequestsOnly
                                       ? AppColors.darkContrast
                                       : mutedColor,
                                 ),
@@ -246,9 +259,9 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                         }
                         return true;
                       }).toList();
-                      final filtered = _showConfirmedOnly
+                      final filtered = _showRequestsOnly
                           ? activeMatches
-                              .where((m) => m.status == MatchStatus.confirmed)
+                              .where((m) => m.status == MatchStatus.claimRequested)
                               .toList()
                           : activeMatches;
 
@@ -331,6 +344,14 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                                   ? AppStrings.tr(isArabic, 'الواجد', 'Finder')
                                   : AppStrings.tr(isArabic, 'المالك', 'Owner'));
 
+                          final isFoundOwner =
+                              currentUid.isNotEmpty &&
+                              currentUid == match.foundUserId;
+                          final isLostOwner =
+                              currentUid.isNotEmpty &&
+                              currentUid == match.lostUserId &&
+                              !isFoundOwner;
+
                           return SmoothListEntry(
                             index: index,
                             child: _MatchItemCard(
@@ -339,29 +360,44 @@ class _SmartMatchesScreenState extends State<SmartMatchesScreen> {
                               isFoundImage: hasFoundImage,
                               location: location,
                               isArabic: isArabic,
-                              onConfirm: match.status == MatchStatus.confirmed
-                                  ? null
-                                  : () async {
-                                      await repo.confirmMatch(match.id);
-                                      if (!context.mounted) return;
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          backgroundColor:
-                                              AppColors.unreadCardSurface,
-                                          content: Text(
-                                            AppStrings.tr(
-                                              isArabic,
-                                              'تم تأكيد التطابق بنجاح',
-                                              'Match confirmed',
-                                            ),
-                                            style: const TextStyle(
-                                              color: AppColors.textLightHeading,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
+                              isLostOwner: isLostOwner,
+                              isFoundOwner: isFoundOwner,
+                              onRequestClaim: () async {
+                                await repo.requestMatchClaim(match.id);
+                                if (!context.mounted) return;
+                                _showSnack(
+                                  context,
+                                  AppStrings.tr(
+                                    isArabic,
+                                    'تم إرسال طلب الاستلام للواجد.. اتكلم معاه في الشات للتأكيد',
+                                    'Claim request sent! Message the finder to confirm.',
+                                  ),
+                                );
+                              },
+                              onRejectClaim: () async {
+                                await repo.rejectMatchClaim(match.id);
+                                if (!context.mounted) return;
+                                _showSnack(
+                                  context,
+                                  AppStrings.tr(
+                                    isArabic,
+                                    'تم رفض طلب الاستلام',
+                                    'Claim request declined',
+                                  ),
+                                );
+                              },
+                              onConfirm: () async {
+                                await repo.confirmMatch(match.id);
+                                if (!context.mounted) return;
+                                _showSnack(
+                                  context,
+                                  AppStrings.tr(
+                                    isArabic,
+                                    'تم تأكيد التسليم بنجاح!',
+                                    'Handover confirmed!',
+                                  ),
+                                );
+                              },
                               onMessage: () {
                                 Navigator.of(context).pushNamed(
                                   AppRoutes.safeChat,
@@ -397,6 +433,10 @@ class _MatchItemCard extends StatelessWidget {
     required this.isFoundImage,
     required this.location,
     required this.isArabic,
+    required this.isLostOwner,
+    required this.isFoundOwner,
+    required this.onRequestClaim,
+    required this.onRejectClaim,
     required this.onConfirm,
     required this.onMessage,
   });
@@ -406,11 +446,16 @@ class _MatchItemCard extends StatelessWidget {
   final bool isFoundImage;
   final String location;
   final bool isArabic;
-  final VoidCallback? onConfirm;
+  final bool isLostOwner;
+  final bool isFoundOwner;
+  final VoidCallback onRequestClaim;
+  final VoidCallback onRejectClaim;
+  final VoidCallback onConfirm;
   final VoidCallback onMessage;
 
   @override
   Widget build(BuildContext context) {
+    final isClaimRequested = match.status == MatchStatus.claimRequested;
     final isConfirmed = match.status == MatchStatus.confirmed;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final headingColor =
@@ -423,12 +468,72 @@ class _MatchItemCard extends StatelessWidget {
 
     return MafqoodSurfaceCard(
       margin: const EdgeInsets.only(bottom: 12),
-      borderColor: isConfirmed
-          ? AppColors.foundEmeraldTint.withValues(alpha: 0.45)
-          : borderCol,
+      borderColor: isClaimRequested
+          ? AppColors.brandTeal.withValues(alpha: 0.65)
+          : (isConfirmed
+              ? AppColors.foundEmeraldTint.withValues(alpha: 0.45)
+              : borderCol),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isClaimRequested && (isFoundOwner || isLostOwner)) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: (isFoundOwner
+                        ? AppColors.brandTeal
+                        : AppColors.lostAmberTint)
+                    .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: (isFoundOwner
+                          ? AppColors.brandTeal
+                          : AppColors.lostAmberTint)
+                      .withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isFoundOwner
+                        ? Icons.mark_email_unread_outlined
+                        : Icons.hourglass_top_rounded,
+                    size: 16,
+                    color: isFoundOwner
+                        ? AppColors.tealTextIcon
+                        : AppColors.lostAmberText,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      isFoundOwner
+                          ? AppStrings.tr(
+                              isArabic,
+                              'وصلك طلب استلام من صاحب البلاغ — اتأكد في الشات واقبل التسليم',
+                              'Owner sent a claim request — verify in chat and accept handover',
+                            )
+                          : AppStrings.tr(
+                              isArabic,
+                              'طلب الاستلام اتبعت — مستني موافقة اللي لاقى الحاجة',
+                              'Claim request sent — awaiting finder approval',
+                            ),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: isFoundOwner
+                            ? AppColors.tealTextIcon
+                            : (isDark
+                                ? AppColors.lostAmberText
+                                : AppColors.lostAmberTint),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -553,77 +658,180 @@ class _MatchItemCard extends StatelessWidget {
           const SizedBox(height: 12),
           Divider(height: 1, color: borderCol),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: isConfirmed
-                        ? null
-                        : const LinearGradient(
-                            colors: [
-                              AppColors.approvedStart,
-                              AppColors.approvedEnd,
-                            ],
-                          ),
-                    color: isConfirmed
-                        ? AppColors.foundEmeraldTint.withValues(alpha: 0.16)
-                        : null,
+          _buildActionButtons(isDark, isClaimRequested),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButtons(bool isDark, bool isClaimRequested) {
+    final messageButton = OutlinedButton(
+      onPressed: onMessage,
+      style: OutlinedButton.styleFrom(
+        foregroundColor:
+            isDark ? AppColors.tealTextIcon : AppColors.brandCyanTeal,
+        side: const BorderSide(color: AppColors.brandTeal),
+        minimumSize: const Size(0, 42),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      child: Text(
+        AppStrings.tr(isArabic, 'مراسلة', 'Message'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      ),
+    );
+
+    if (isFoundOwner) {
+      if (isClaimRequested) {
+        return Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: _buildPrimaryGradientButton(
+                label: AppStrings.tr(
+                  isArabic,
+                  'قبول وتأكيد التسليم',
+                  'Accept & Handover',
+                ),
+                onPressed: onConfirm,
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 42,
+              height: 42,
+              child: OutlinedButton(
+                onPressed: onRejectClaim,
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  foregroundColor: AppColors.deleteRoseText,
+                  side: BorderSide(
+                    color: AppColors.deleteRoseTint.withValues(alpha: 0.55),
+                  ),
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: ElevatedButton(
-                    onPressed: onConfirm,
+                ),
+                child: const Icon(Icons.close_rounded, size: 18),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: messageButton),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(
+            child: _buildPrimaryGradientButton(
+              label: AppStrings.tr(isArabic, 'مراسلة', 'Message'),
+              onPressed: onMessage,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: onConfirm,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.foundEmeraldText,
+                side: BorderSide(
+                  color: AppColors.foundEmeraldTint.withValues(alpha: 0.6),
+                ),
+                minimumSize: const Size(0, 42),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                AppStrings.tr(isArabic, 'تأكيد التسليم', 'Confirm Handover'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (isLostOwner) {
+      return Row(
+        children: [
+          Expanded(
+            child: isClaimRequested
+                ? ElevatedButton(
+                    onPressed: null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      foregroundColor: isConfirmed
-                          ? AppColors.foundEmeraldText
-                          : AppColors.darkContrast,
+                      disabledBackgroundColor:
+                          AppColors.lostAmberTint.withValues(alpha: 0.16),
+                      disabledForegroundColor: isDark
+                          ? AppColors.lostAmberText
+                          : AppColors.lostAmberTint,
                       minimumSize: const Size(0, 42),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: Text(
-                      AppStrings.tr(
-                        isArabic,
-                        isConfirmed ? 'تم التأكيد' : 'تأكيد التطابق',
-                        isConfirmed ? 'Confirmed' : 'Confirm',
-                      ),
+                      AppStrings.tr(isArabic, 'بانتظار الواجد ⏳', 'Pending ⏳'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onMessage,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark
-                        ? AppColors.tealTextIcon
-                        : AppColors.brandCyanTeal,
-                    side: const BorderSide(color: AppColors.brandTeal),
-                    minimumSize: const Size(0, 42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                  )
+                : _buildPrimaryGradientButton(
+                    label: AppStrings.tr(
+                      isArabic,
+                      'إرسال طلب استلام',
+                      'Request Claim',
                     ),
+                    onPressed: onRequestClaim,
                   ),
-                  child: Text(
-                    AppStrings.tr(isArabic, 'مراسلة', 'Message'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
+          const SizedBox(width: 10),
+          Expanded(child: messageButton),
         ],
+      );
+    }
+
+    return SizedBox(width: double.infinity, child: messageButton);
+  }
+
+  Widget _buildPrimaryGradientButton({
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.approvedStart, AppColors.approvedEnd],
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          foregroundColor: AppColors.darkContrast,
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+        ),
       ),
     );
   }

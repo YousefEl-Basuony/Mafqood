@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mafqood/core/localization/app_strings.dart';
 import 'package:mafqood/core/models/chat_message.dart';
+import 'package:mafqood/core/models/match_result.dart';
 import 'package:mafqood/core/models/report_item.dart';
 import 'package:mafqood/data/repositories/auth_repository.dart';
 import 'package:mafqood/data/repositories/mafqood_repository.dart';
@@ -193,6 +194,52 @@ void main() {
 
       await auth.signOut();
       expect(auth.currentUser, isNull);
+    });
+
+    test('Claim request and finder accept/reject flow works safely', () async {
+      final repo = FakeMafqoodRepository();
+      final matches = await repo.watchMatches().first;
+      final match = matches.first;
+      expect(match.status, MatchStatus.pending);
+
+      // Lost owner requests claim -> stays pending approval, reports remain open
+      await repo.requestMatchClaim(match.id);
+      var updatedMatches = await repo.watchMatches().first;
+      expect(
+        updatedMatches.firstWhere((m) => m.id == match.id).status,
+        MatchStatus.claimRequested,
+      );
+      var reports = await repo.watchReports().first;
+      expect(
+        reports.firstWhere((r) => r.id == match.lostReportId).status,
+        isNot(ReportStatus.found),
+      );
+      final finderNotifs =
+          await repo.watchNotifications(match.foundUserId).first;
+      expect(finderNotifs.any((n) => n.title == 'طلب استلام جديد'), isTrue);
+
+      // Finder rejects -> resets to pending without closing reports
+      await repo.rejectMatchClaim(match.id);
+      updatedMatches = await repo.watchMatches().first;
+      expect(
+        updatedMatches.firstWhere((m) => m.id == match.id).status,
+        MatchStatus.pending,
+      );
+
+      // Lost owner requests again, Finder accepts -> both reports close & match clears
+      await repo.requestMatchClaim(match.id);
+      await repo.confirmMatch(match.id);
+      updatedMatches = await repo.watchMatches().first;
+      expect(updatedMatches.any((m) => m.id == match.id), isFalse);
+      reports = await repo.watchReports().first;
+      expect(
+        reports.firstWhere((r) => r.id == match.lostReportId).status,
+        ReportStatus.found,
+      );
+      expect(
+        reports.firstWhere((r) => r.id == match.foundReportId).status,
+        ReportStatus.found,
+      );
     });
   });
 }

@@ -31,6 +31,8 @@ abstract class MafqoodRepository {
   Future<void> updateReportStatus(String reportId, ReportStatus status);
   Future<void> recomputeMatches();
   Future<void> refreshData();
+  Future<void> requestMatchClaim(String matchId);
+  Future<void> rejectMatchClaim(String matchId);
   Future<void> confirmMatch(String matchId);
   Future<void> sendMessage(
     ChatMessage message, {
@@ -312,6 +314,61 @@ class FakeMafqoodRepository implements MafqoodRepository {
   }
 
   @override
+  Future<void> requestMatchClaim(String matchId) async {
+    final idx = _matches.indexWhere((m) => m.id == matchId);
+    if (idx < 0) return;
+    final match = _matches[idx];
+    if (match.status != MatchStatus.pending) return;
+    _matches[idx] = match.copyWith(status: MatchStatus.claimRequested);
+    _matchesController.add(List.unmodifiable(_matches));
+
+    if (match.foundUserId.isNotEmpty) {
+      _notifications.insert(
+        0,
+        AppNotification(
+          id: 'notif_claim_${DateTime.now().millisecondsSinceEpoch}',
+          userId: match.foundUserId,
+          title: 'طلب استلام جديد',
+          titleEn: 'New Claim Request',
+          body: 'صاحب "${match.lostItemTitle}" بعت طلب استلام. اتأكد في الشات واقبل التسليم لو الحاجة بتاعته.',
+          bodyEn: 'Owner of "${match.lostItemTitle}" sent a claim request. Verify in chat and accept if it matches.',
+          type: NotificationType.match,
+          relatedId: match.id,
+          createdAt: DateTime.now(),
+        ),
+      );
+      _notificationsController.add(List.unmodifiable(_notifications));
+    }
+  }
+
+  @override
+  Future<void> rejectMatchClaim(String matchId) async {
+    final idx = _matches.indexWhere((m) => m.id == matchId);
+    if (idx < 0) return;
+    final match = _matches[idx];
+    _matches[idx] = match.copyWith(status: MatchStatus.pending);
+    _matchesController.add(List.unmodifiable(_matches));
+
+    if (match.lostUserId.isNotEmpty) {
+      _notifications.insert(
+        0,
+        AppNotification(
+          id: 'notif_claim_rej_${DateTime.now().millisecondsSinceEpoch}',
+          userId: match.lostUserId,
+          title: 'تم رفض طلب الاستلام',
+          titleEn: 'Claim Request Declined',
+          body: 'الواجد رفض طلب الاستلام لبلاغ "${match.lostItemTitle}". تقدر تتواصل معاه في الشات للتوضيح.',
+          bodyEn: 'The finder declined the claim request for "${match.lostItemTitle}". Message them in chat to clarify.',
+          type: NotificationType.match,
+          relatedId: match.id,
+          createdAt: DateTime.now(),
+        ),
+      );
+      _notificationsController.add(List.unmodifiable(_notifications));
+    }
+  }
+
+  @override
   Future<void> confirmMatch(String matchId) async {
     final idx = _matches.indexWhere((m) => m.id == matchId);
     if (idx < 0) return;
@@ -325,6 +382,24 @@ class FakeMafqoodRepository implements MafqoodRepository {
           m.foundReportId == match.foundReportId,
     );
     _matchesController.add(List.unmodifiable(_matches));
+
+    if (match.lostUserId.isNotEmpty) {
+      _notifications.insert(
+        0,
+        AppNotification(
+          id: 'notif_handover_${DateTime.now().millisecondsSinceEpoch}',
+          userId: match.lostUserId,
+          title: 'تم تأكيد التسليم!',
+          titleEn: 'Handover Confirmed!',
+          body: 'الواجد قبل الطلب وأكّد تسليم "${match.lostItemTitle}".',
+          bodyEn: 'The finder accepted and confirmed handover for "${match.lostItemTitle}".',
+          type: NotificationType.match,
+          relatedId: match.lostReportId,
+          createdAt: DateTime.now(),
+        ),
+      );
+      _notificationsController.add(List.unmodifiable(_notifications));
+    }
   }
 
   @override
@@ -877,12 +952,72 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
   }
 
   @override
+  Future<void> requestMatchClaim(String matchId) async {
+    final matchDoc = _firestore.collection('matches').doc(matchId);
+    final snap = await matchDoc.get();
+    final data = snap.data();
+    if (!snap.exists || data == null) return;
+    final currentStatus = (data['status'] as String?) ?? 'pending';
+    if (currentStatus != MatchStatus.pending.name) return;
+
+    await matchDoc.update({'status': MatchStatus.claimRequested.name});
+    final foundUserId = (data['foundUserId'] as String?) ?? '';
+    final lostTitle = (data['lostItemTitle'] as String?) ?? '';
+    if (foundUserId.isNotEmpty) {
+      final nRef = _firestore.collection('notifications').doc();
+      await nRef.set(
+        AppNotification(
+          id: nRef.id,
+          userId: foundUserId,
+          title: 'طلب استلام جديد',
+          titleEn: 'New Claim Request',
+          body: 'صاحب "$lostTitle" بعت طلب استلام. اتأكد في الشات واقبل التسليم لو الحاجة بتاعته.',
+          bodyEn: 'Owner of "$lostTitle" sent a claim request. Verify in chat and accept if it matches.',
+          type: NotificationType.match,
+          relatedId: matchId,
+          createdAt: DateTime.now(),
+        ).toMap(),
+      ).catchError((_) {});
+    }
+  }
+
+  @override
+  Future<void> rejectMatchClaim(String matchId) async {
+    final matchDoc = _firestore.collection('matches').doc(matchId);
+    final snap = await matchDoc.get();
+    final data = snap.data();
+    if (!snap.exists || data == null) return;
+
+    await matchDoc.update({'status': MatchStatus.pending.name});
+    final lostUserId = (data['lostUserId'] as String?) ?? '';
+    final lostTitle = (data['lostItemTitle'] as String?) ?? '';
+    if (lostUserId.isNotEmpty) {
+      final nRef = _firestore.collection('notifications').doc();
+      await nRef.set(
+        AppNotification(
+          id: nRef.id,
+          userId: lostUserId,
+          title: 'تم رفض طلب الاستلام',
+          titleEn: 'Claim Request Declined',
+          body: 'الواجد رفض طلب الاستلام لبلاغ "$lostTitle". تقدر تتواصل معاه في الشات للتوضيح.',
+          bodyEn: 'The finder declined the claim request for "$lostTitle". Message them in chat to clarify.',
+          type: NotificationType.match,
+          relatedId: matchId,
+          createdAt: DateTime.now(),
+        ).toMap(),
+      ).catchError((_) {});
+    }
+  }
+
+  @override
   Future<void> confirmMatch(String matchId) async {
     final matchDoc = _firestore.collection('matches').doc(matchId);
     final snap = await matchDoc.get();
     final data = snap.data();
     final lostId = (data?['lostReportId'] as String?) ?? '';
     final foundId = (data?['foundReportId'] as String?) ?? '';
+    final lostUserId = (data?['lostUserId'] as String?) ?? '';
+    final lostTitle = (data?['lostItemTitle'] as String?) ?? '';
 
     if (lostId.isNotEmpty) {
       try {
@@ -893,6 +1028,22 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
       try {
         await updateReportStatus(foundId, ReportStatus.found);
       } catch (_) {}
+    }
+    if (lostUserId.isNotEmpty) {
+      final nRef = _firestore.collection('notifications').doc();
+      await nRef.set(
+        AppNotification(
+          id: nRef.id,
+          userId: lostUserId,
+          title: 'تم تأكيد التسليم!',
+          titleEn: 'Handover Confirmed!',
+          body: 'الواجد قبل الطلب وأكّد تسليم "$lostTitle".',
+          bodyEn: 'The finder accepted and confirmed handover for "$lostTitle".',
+          type: NotificationType.match,
+          relatedId: lostId,
+          createdAt: DateTime.now(),
+        ).toMap(),
+      ).catchError((_) {});
     }
     await matchDoc.delete().catchError((_) {});
   }
@@ -1047,6 +1198,8 @@ class FirebaseMafqoodRepository implements MafqoodRepository {
     if (userId.isEmpty) return;
     final chatDoc = _firestore.collection('chats').doc(chatId);
     try {
+      final chatSnap = await chatDoc.get();
+      if (!chatSnap.exists) return;
       await chatDoc.set(
         {
           'unreadCounts': {userId: 0},

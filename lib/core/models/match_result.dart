@@ -1,5 +1,5 @@
 /// Confirmation status for a smart match between a lost and found report.
-enum MatchStatus { pending, confirmed, dismissed }
+enum MatchStatus { pending, claimRequested, confirmed, dismissed }
 
 /// Represents a smart match suggestion between a lost report and a found report.
 class MatchResult {

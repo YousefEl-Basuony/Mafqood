@@ -227,4 +227,53 @@ void main() {
     final decoration = panelContainer.decoration as BoxDecoration;
     expect(decoration.color, AppColors.cardSurface);
   });
+
+  testWidgets('SmartMatchesScreen shows role-based claim request and accept actions',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettingsManager();
+    final saved = SavedAccountManager();
+    await Future.wait([settings.load(), saved.load()]);
+
+    final repo = FakeMafqoodRepository();
+    // demoUsers[1] = user_abdelrahman (Lost owner of rep_1 in initialMatches)
+    final auth = FakeAuthRepository(initialUser: MockDataProvider.demoUsers[1]);
+
+    Widget buildWithUser() => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: settings),
+            ChangeNotifierProvider.value(value: saved),
+            Provider<AuthRepository>.value(value: auth),
+            Provider<MafqoodRepository>.value(value: repo),
+          ],
+          child: const MaterialApp(home: SmartMatchesScreen()),
+        );
+
+    await tester.pumpWidget(buildWithUser());
+    await tester.pump(const Duration(milliseconds: 250));
+
+    // Lost owner sees "إرسال طلب استلام" and NOT "تأكيد التسليم"
+    expect(find.text('إرسال طلب استلام'), findsOneWidget);
+    expect(find.text('تأكيد التسليم'), findsNothing);
+
+    await tester.tap(find.text('إرسال طلب استلام'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('بانتظار الواجد ⏳'), findsOneWidget);
+
+    // Switch to Finder (demoUsers[2] = user_mahmoud, founder of rep_2)
+    await auth.switchUser(MockDataProvider.demoUsers[2]);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: saved),
+          Provider<AuthRepository>.value(value: auth),
+          Provider<MafqoodRepository>.value(value: repo),
+        ],
+        child: MaterialApp(key: UniqueKey(), home: const SmartMatchesScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('قبول وتأكيد التسليم'), findsOneWidget);
+  });
 }
