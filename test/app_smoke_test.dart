@@ -14,7 +14,7 @@ import 'package:mafqood/screens/auth_profile_mahmoud/login_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/item_details_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/report_item_screen.dart';
 import 'package:mafqood/screens/settings/settings_screen.dart';
-import 'package:mafqood/screens/smart_yousef/admin_dashboard_screen.dart';
+import 'package:mafqood/screens/Yousef_Screens/admin_dashboard_screen.dart';
 
 Future<Widget> _wrapWithProviders(Widget child, {bool asAdmin = true}) async {
   SharedPreferences.setMockInitialValues({});

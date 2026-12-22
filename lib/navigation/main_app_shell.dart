@@ -16,7 +16,7 @@ import '../screens/auth_profile_mahmoud/login_screen.dart';
 import '../screens/auth_profile_mahmoud/my_profile_screen.dart';
 import '../screens/reports_abdelrahman/home_feed_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
-import '../screens/smart_yousef/smart_matches_screen.dart';
+import '../screens/Yousef_Screens/smart_matches_screen.dart';
 import '../ui/widgets/app_update_dialog.dart';
 
 /// Main shell with lazy-mounted tabs and a Floating Pill Bottom Bar

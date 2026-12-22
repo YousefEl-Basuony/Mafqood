@@ -20,10 +20,10 @@ import 'package:mafqood/screens/reports_abdelrahman/home_feed_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/item_details_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/report_item_screen.dart';
 import 'package:mafqood/screens/reports_abdelrahman/search_filter_screen.dart';
-import 'package:mafqood/screens/smart_yousef/admin_dashboard_screen.dart';
-import 'package:mafqood/screens/smart_yousef/chats_inbox_screen.dart';
-import 'package:mafqood/screens/smart_yousef/notifications_screen.dart';
-import 'package:mafqood/screens/smart_yousef/smart_matches_screen.dart';
+import 'package:mafqood/screens/Yousef_Screens/admin_dashboard_screen.dart';
+import 'package:mafqood/screens/Yousef_Screens/chats_inbox_screen.dart';
+import 'package:mafqood/screens/Yousef_Screens/notifications_screen.dart';
+import 'package:mafqood/screens/Yousef_Screens/smart_matches_screen.dart';
 
 Future<Widget> _buildApp(Widget child) async {
   SharedPreferences.setMockInitialValues({});

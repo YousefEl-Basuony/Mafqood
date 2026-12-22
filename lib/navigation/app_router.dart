@@ -11,11 +11,11 @@ import '../screens/reports_abdelrahman/item_details_screen.dart';
 import '../screens/reports_abdelrahman/report_item_screen.dart';
 import '../screens/reports_abdelrahman/search_filter_screen.dart';
 import '../screens/settings/settings_screen.dart';
-import '../screens/smart_yousef/admin_dashboard_screen.dart';
-import '../screens/smart_yousef/chats_inbox_screen.dart';
-import '../screens/smart_yousef/notifications_screen.dart';
-import '../screens/smart_yousef/safe_chat_screen.dart';
-import '../screens/smart_yousef/smart_matches_screen.dart';
+import '../screens/Yousef_Screens/admin_dashboard_screen.dart';
+import '../screens/Yousef_Screens/chats_inbox_screen.dart';
+import '../screens/Yousef_Screens/notifications_screen.dart';
+import '../screens/Yousef_Screens/safe_chat_screen.dart';
+import '../screens/Yousef_Screens/smart_matches_screen.dart';
 import 'app_routes.dart';
 import 'main_app_shell.dart';
 
