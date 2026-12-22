@@ -34,33 +34,37 @@
 <div align="center">
 <table>
   <tr>
-    <td align="center"><b>التعريف بالتطبيق</b><br/><img src="docs/images/screenshots/onboarding.jpg" width="210" alt="Onboarding Screen"/></td>
-    <td align="center"><b>تسجيل الدخول + Google</b><br/><img src="docs/images/screenshots/login.jpg" width="210" alt="Login Screen"/></td>
-    <td align="center"><b>إنشاء حساب جديد</b><br/><img src="docs/images/screenshots/register.jpg" width="210" alt="Register Screen"/></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/onboarding.jpg" width="230" alt="Onboarding Screen"/><br/><sub><b>شاشات التعريف بالتطبيق</b></sub></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/login.jpg" width="230" alt="Login Screen"/><br/><sub><b>تسجيل الدخول + Google</b></sub></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/register.jpg" width="230" alt="Register Screen"/><br/><sub><b>إنشاء حساب جديد</b></sub></td>
   </tr>
 </table>
 </div>
 
-### 2. الرئيسية والإبلاغ السريع (Home Feed — Dark/Light & Report Form)
+### 2. الرئيسية والإبلاغ السريع (Home Feed & Report Form)
 <div align="center">
 <table>
   <tr>
-    <td align="center"><b>الرئيسية (Dark Mode)</b><br/><img src="docs/images/screenshots/home_dark.jpg" width="195" alt="Home Dark"/></td>
-    <td align="center"><b>الرئيسية (Light Mode)</b><br/><img src="docs/images/screenshots/home_light.jpg" width="195" alt="Home Light"/></td>
-    <td align="center"><b>بلاغ «ضاع منك حاجة؟»</b><br/><img src="docs/images/screenshots/report_lost.jpg" width="195" alt="Report Lost"/></td>
-    <td align="center"><b>بلاغ «لاقيت حاجة؟»</b><br/><img src="docs/images/screenshots/report_found.jpg" width="195" alt="Report Found"/></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/home_dark.jpg" width="250" alt="Home Dark"/><br/><sub><b>الرئيسية — الوضع الليلي (Dark Mode)</b></sub></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/home_light.jpg" width="250" alt="Home Light"/><br/><sub><b>الرئيسية — الوضع الفاتح (Light Mode)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/screenshots/report_lost.jpg" width="250" alt="Report Lost"/><br/><sub><b>بلاغ «ضاع منك حاجة؟» (مفقود)</b></sub></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/report_found.jpg" width="250" alt="Report Found"/><br/><sub><b>بلاغ «لاقيت حاجة؟» (مع خيار Blur)</b></sub></td>
   </tr>
 </table>
 </div>
 
-### 3. التطابق، الشات الآمن، حسابي والإعدادات (Matching, Chat, Profile & Settings)
+### 3. التطابقات، الشات الآمن، حسابي والإعدادات (Matches, Chat, Profile & Settings)
 <div align="center">
 <table>
   <tr>
-    <td align="center"><b>التطابقات + إشعار فوري</b><br/><img src="docs/images/screenshots/smart_matches.jpg" width="195" alt="Smart Matches"/></td>
-    <td align="center"><b>الشات الآمن (صور + صوت)</b><br/><img src="docs/images/screenshots/safe_chat.jpg" width="195" alt="Safe Chat"/></td>
-    <td align="center"><b>حسابي وبلاغاتي</b><br/><img src="docs/images/screenshots/my_profile.jpg" width="195" alt="My Profile"/></td>
-    <td align="center"><b>الإعدادات والتحديثات</b><br/><img src="docs/images/screenshots/settings.jpg" width="195" alt="Settings"/></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/smart_matches.jpg" width="250" alt="Smart Matches"/><br/><sub><b>التطابقات الذكية + تنبيه فوري (99%)</b></sub></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/safe_chat.jpg" width="250" alt="Safe Chat"/><br/><sub><b>الشات الآمن (رسائل + صور + صوت)</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/screenshots/my_profile.jpg" width="250" alt="My Profile"/><br/><sub><b>حسابي وإدارة البلاغات النشطة</b></sub></td>
+    <td align="center" width="50%"><img src="docs/images/screenshots/settings.jpg" width="250" alt="Settings"/><br/><sub><b>الإعدادات، اللغة، والتحديثات (OTA)</b></sub></td>
   </tr>
 </table>
 </div>
@@ -69,9 +73,9 @@
 <div align="center">
 <table>
   <tr>
-    <td align="center"><b>بوابة كلمة المرور (SHA-256)</b><br/><img src="docs/images/screenshots/admin_lock.jpg" width="210" alt="Admin Lock"/></td>
-    <td align="center"><b>إدارة البلاغات والإحصائيات</b><br/><img src="docs/images/screenshots/admin_reports.jpg" width="210" alt="Admin Reports"/></td>
-    <td align="center"><b>بث الإشعارات للطلاب</b><br/><img src="docs/images/screenshots/admin_notifications.jpg" width="210" alt="Admin Broadcast"/></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/admin_lock.jpg" width="230" alt="Admin Lock"/><br/><sub><b>بوابة كلمة المرور (SHA-256)</b></sub></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/admin_reports.jpg" width="230" alt="Admin Reports"/><br/><sub><b>إدارة البلاغات والإحصائيات</b></sub></td>
+    <td align="center" width="33%"><img src="docs/images/screenshots/admin_notifications.jpg" width="230" alt="Admin Broadcast"/><br/><sub><b>بث الإشعارات للطلاب</b></sub></td>
   </tr>
 </table>
 </div>
